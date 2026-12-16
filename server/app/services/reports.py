@@ -31,7 +31,7 @@ from app.services.report_pdf import render_pdf
 logger = logging.getLogger(__name__)
 
 # Temps laissé aux derniers extraits de voix pour arriver et être transcrits.
-_LAST_CLIPS_SECONDS = 60.0
+_LAST_CLIPS_SECONDS = 20.0
 # Attentes entre deux essais, quand le service de résumé est saturé ou en panne.
 _RETRY_SECONDS = (60.0, 300.0, 900.0)
 

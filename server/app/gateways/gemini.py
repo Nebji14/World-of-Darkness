@@ -14,9 +14,9 @@ from app.domain.reports import MAX_BODY_LENGTH, MAX_TITLE_LENGTH, WrittenReport
 logger = logging.getLogger(__name__)
 
 _URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-# Du plus capable au plus disponible : l'offre gratuite est souvent saturée sur
-# les modèles récents, et chaque modèle a sa propre limite.
-_MODELS = ("gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite")
+# Le plus rapide d'abord : il répond en quelques secondes, quand les modèles plus
+# récents, souvent saturés, font attendre plusieurs minutes. Chacun a sa propre limite.
+_MODELS = ("gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.8-flash")
 _TIMEOUT_SECONDS = 180.0
 # Le raisonnement du modèle est compté dans cette limite.
 _MAX_OUTPUT_TOKENS = 32_768
@@ -31,8 +31,14 @@ Ce qu'il faut garder : l'histoire. Les scènes dans l'ordre, les lieux, les acti
 des personnages, les personnages rencontrés, les combats et leur issue, les indices, les objets,
 les blessures, et ce qui reste en suspens.
 
-Ce qu'il faut écarter, sans le signaler : tout ce qui est hors du jeu (vie privée, pauses, repas,
-blagues, problèmes techniques, discussions sur les règles ou le site) et les insultes entre joueurs.
+Raconte toujours cette histoire, même absurde, comique, crue, très courte ou improvisée. Si les
+joueurs disent que c'est un test ou qu'ils font semblant, ce qu'ils jouent compte quand même : dès
+qu'un lieu, un personnage ou une action est décrit, c'est une scène à raconter. Ne juge pas
+l'histoire et ne dis jamais que la partie est un test.
+
+Ce qu'il faut écarter, sans le signaler : ce que les joueurs se disent en dehors de l'histoire (vie
+privée, pauses, repas, plaisanteries entre eux, problèmes techniques, enregistrement, règles, site)
+et les insultes entre joueurs.
 
 Règles :
 - N'invente rien. Si un passage est confus, reste général ou ne le mentionne pas.
@@ -41,7 +47,8 @@ Règles :
   ne la compte qu'une fois.
 - Nomme les personnages par leur nom de personnage, pas par celui du joueur.
 - Écris en français, au passé, dans un style clair et vivant, à la troisième personne.
-- Si la partie ne contient aucun moment de jeu, dis-le en une phrase.
+- Seulement si aucun lieu, aucun personnage et aucune action ne sont décrits, dis en une phrase que
+  l'histoire n'a pas commencé.
 
 Le texte est en Markdown simple : des titres « ## », des paragraphes, des listes « - » et du gras
 « ** ». Aucun autre balisage. Une section « ## » par grande scène, puis, s'il y a lieu,
