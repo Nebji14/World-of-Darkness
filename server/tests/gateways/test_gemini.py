@@ -47,6 +47,12 @@ def test_the_report_is_read(settings: Settings) -> None:
     assert write(settings, _answer(answer)) == WrittenReport("La crypte", "## Scène\n\nTexte")
 
 
+def test_the_brief_comes_first(settings: Settings) -> None:
+    answer = json.dumps({"title": "La crypte", "body": "## Scène", "brief": " Isaac\n entre. "})
+
+    assert write(settings, _answer(answer)).body == "## En bref\n\nIsaac entre.\n\n## Scène"
+
+
 @pytest.mark.parametrize(
     ("response", "error"),
     [
