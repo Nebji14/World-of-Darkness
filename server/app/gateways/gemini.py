@@ -53,7 +53,12 @@ Règles :
 Le texte est en Markdown simple : des titres « ## », des paragraphes, des listes « - » et du gras
 « ** ». Aucun autre balisage. Une section « ## » par grande scène, puis, s'il y a lieu,
 « ## Personnages rencontrés », « ## Indices et objets » et « ## À suivre ».
+« Personnages rencontrés » ne cite jamais les personnages des joueurs présents.
 Le titre est court et évocateur, sans date.
+
+En plus du compte rendu, écris un résumé ultra court, « brief » : deux phrases au plus, quarante
+mots en tout, sans balisage. Il donne l'essentiel à quelqu'un qui n'a que dix secondes : ce qui est
+arrivé et où en sont les personnages. Ne le recopie pas dans le compte rendu.
 """
 
 _SCHEMA = {
@@ -61,8 +66,9 @@ _SCHEMA = {
     "properties": {
         "title": {"type": "string", "description": "Titre court de la partie."},
         "body": {"type": "string", "description": "Compte rendu en Markdown simple."},
+        "brief": {"type": "string", "description": "L'essentiel en deux phrases au plus."},
     },
-    "required": ["title", "body"],
+    "required": ["title", "body", "brief"],
 }
 
 
@@ -155,10 +161,14 @@ def _read(response: httpx.Response) -> WrittenReport:
         parts = candidate["content"]["parts"]
         answer = json.loads("".join(p.get("text", "") for p in parts if not p.get("thought")))
         title, body = str(answer["title"]).strip(), str(answer["body"]).strip()
+        brief = " ".join(str(answer.get("brief") or "").split())
     except (KeyError, IndexError, TypeError, AttributeError, ValueError):
         logger.error("Résumé illisible ou interrompu")
         raise WritingError from None
     if not title or not body:
         logger.error("Résumé vide")
         raise WritingError
+    if brief:
+        # En tête du texte, le MJ le corrige et le retrouve dans le PDF comme le reste.
+        body = f"## En bref\n\n{brief}\n\n{body}"
     return WrittenReport(title[:MAX_TITLE_LENGTH], body[:MAX_BODY_LENGTH])
