@@ -4,7 +4,15 @@ from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 from app.domain.games import Game
-from app.domain.reports import Participant, Utterance, duration, hour, long_date, transcript
+from app.domain.reports import (
+    Participant,
+    Utterance,
+    duration,
+    hour,
+    long_date,
+    split_transcript,
+    transcript,
+)
 
 # 20 h à Paris, en heure d'hiver.
 START = datetime(2026, 12, 16, 19, 0, tzinfo=UTC)
@@ -52,3 +60,17 @@ def test_durations() -> None:
     assert duration(timedelta(seconds=33)) == "moins d'une minute"
     assert duration(timedelta(minutes=45, seconds=50)) == "45 min"
     assert duration(timedelta(hours=3, minutes=5)) == "3 h 05"
+
+
+def test_a_short_transcript_stays_whole() -> None:
+    assert split_transcript("# Partie\n\nUn.") == ["# Partie\n\nUn."]
+
+
+def test_a_long_transcript_is_split_between_turns() -> None:
+    turns = [f"{number} " + "a" * 1_000 for number in range(600)]
+
+    parts = split_transcript("\n\n".join(turns))
+
+    assert len(parts) == 8
+    assert "\n\n".join(parts).split("\n\n") == turns
+    assert max(map(len, parts)) < 1.1 * min(map(len, parts))

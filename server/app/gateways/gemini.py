@@ -1,16 +1,25 @@
-"""Client de l'API Gemini : rédaction du résumé d'une partie.
+"""Client de l'API Gemini : récit d'une partie, extrait par extrait.
 
 Les erreurs ne journalisent ni la clé, ni les paroles, ni le résumé.
 """
 
 import json
 import logging
+from typing import Any
 
 import httpx
 
 from app.core.config import Settings
-from app.domain.reports import MAX_BODY_LENGTH, MAX_TITLE_LENGTH, WrittenReport
-from app.gateways.report_prompt import INSTRUCTIONS, SCHEMA
+from app.domain.reports import MAX_BODY_LENGTH, MAX_TITLE_LENGTH, WrittenReport, split_transcript
+from app.gateways.report_prompt import (
+    CAST_INSTRUCTIONS,
+    CAST_SCHEMA,
+    STORY_INSTRUCTIONS,
+    STORY_SCHEMA,
+    TITLE_INSTRUCTIONS,
+    TITLE_SCHEMA,
+    story_request,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -21,6 +30,13 @@ _MODELS = ("gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.8-flash")
 _TIMEOUT_SECONDS = 120.0
 # Le raisonnement du modèle est compté dans cette limite.
 _MAX_OUTPUT_TOKENS = 32_768
+# Le récit entier doit tenir dans la longueur enregistrable.
+_MAX_STORY_WORDS = 5_500
+_MAX_PART_WORDS = 1_100
+_MIN_PART_WORDS = 120
+# Signes transcrits pour un mot de récit : une partie très courte donne un récit court.
+_TRANSCRIPT_LENGTH_PER_WORD = 36
+_NO_STORY = WrittenReport("Partie sans histoire", "L'histoire n'a pas commencé.")
 
 
 class WritingError(Exception):
@@ -48,35 +64,62 @@ class GeminiGateway:
         self._client = client
 
     async def write(self, transcript: str) -> WrittenReport:
-        """Résume la transcription d'une partie, avec le premier modèle qui répond.
+        """Raconte une partie d'après sa transcription, extrait après extrait.
 
         Raises:
-            WritingError: si aucun modèle n'aboutit ; la classe précise la cause.
+            WritingError: si un extrait n'aboutit avec aucun modèle ; la classe
+                précise la cause.
         """
         if not self._key:
             raise WritingNotConfiguredError
+        # Relevés sur toute la soirée : un extrait seul ne permet pas de corriger un nom déformé.
+        cast = await self._ask(CAST_INSTRUCTIONS, CAST_SCHEMA, transcript)
+        names = json.dumps(cast.get("names") or [], ensure_ascii=False)
+        parts = split_transcript(transcript)
+        story = ""
+        for number, part in enumerate(parts, start=1):
+            words = _words(part, len(parts))
+            request = story_request(part, number, len(parts), words, story, names)
+            answer = await self._ask(STORY_INSTRUCTIONS, STORY_SCHEMA, request)
+            story = "\n\n".join(filter(None, [story, *_paragraphs(answer)]))
+        if not story:
+            return _NO_STORY
+        heading = await self._ask(TITLE_INSTRUCTIONS, TITLE_SCHEMA, story)
+        title, brief = _text(heading, "title"), " ".join(_text(heading, "brief").split())
+        if not title:
+            logger.error("Résumé sans titre")
+            raise WritingError
+        if brief:
+            # En tête du texte, le MJ le corrige et le retrouve dans le PDF comme le reste.
+            story = f"## En bref\n\n{brief}\n\n{story}"
+        return WrittenReport(title[:MAX_TITLE_LENGTH], story[:MAX_BODY_LENGTH])
+
+    async def _ask(self, instructions: str, schema: dict[str, Any], text: str) -> dict[str, Any]:
+        """Interroge les modèles l'un après l'autre, jusqu'à une réponse."""
         failure = WritingError()
         for model in _MODELS:
             try:
-                return await self._write_with(model, transcript)
+                return await self._ask_model(model, instructions, schema, text)
             except WritingNotConfiguredError:
                 raise
             except WritingError as exc:
                 failure = exc
         raise failure
 
-    async def _write_with(self, model: str, transcript: str) -> WrittenReport:
+    async def _ask_model(
+        self, model: str, instructions: str, schema: dict[str, Any], text: str
+    ) -> dict[str, Any]:
         try:
             response = await self._client.post(
                 _URL.format(model=model),
                 headers={"x-goog-api-key": self._key},
                 json={
-                    "systemInstruction": {"parts": [{"text": INSTRUCTIONS}]},
-                    "contents": [{"role": "user", "parts": [{"text": transcript}]}],
+                    "systemInstruction": {"parts": [{"text": instructions}]},
+                    "contents": [{"role": "user", "parts": [{"text": text}]}],
                     "generationConfig": {
                         "maxOutputTokens": _MAX_OUTPUT_TOKENS,
                         "responseFormat": {
-                            "text": {"mimeType": "APPLICATION_JSON", "schema": SCHEMA}
+                            "text": {"mimeType": "APPLICATION_JSON", "schema": schema}
                         },
                     },
                 },
@@ -104,22 +147,34 @@ def _failure(response: httpx.Response) -> WritingError:
     return WritingError()
 
 
-def _read(response: httpx.Response) -> WrittenReport:
+def _read(response: httpx.Response) -> dict[str, Any]:
     try:
         candidate = response.json()["candidates"][0]
         if candidate.get("finishReason") != "STOP":
             raise ValueError
         parts = candidate["content"]["parts"]
         answer = json.loads("".join(p.get("text", "") for p in parts if not p.get("thought")))
-        title, body = str(answer["title"]).strip(), str(answer["body"]).strip()
-        brief = " ".join(str(answer.get("brief") or "").split())
+        if not isinstance(answer, dict):
+            raise TypeError
     except (KeyError, IndexError, TypeError, AttributeError, ValueError):
         logger.error("Résumé illisible ou interrompu")
         raise WritingError from None
-    if not title or not body:
-        logger.error("Résumé vide")
+    return answer
+
+
+def _text(answer: dict[str, Any], field: str) -> str:
+    return str(answer.get(field) or "").strip()
+
+
+def _paragraphs(answer: dict[str, Any]) -> list[str]:
+    found = answer.get("paragraphs")
+    if not isinstance(found, list):
+        logger.error("Récit illisible")
         raise WritingError
-    if brief:
-        # En tête du texte, le MJ le corrige et le retrouve dans le PDF comme le reste.
-        body = f"## En bref\n\n{brief}\n\n{body}"
-    return WrittenReport(title[:MAX_TITLE_LENGTH], body[:MAX_BODY_LENGTH])
+    return [text for text in (str(item).strip() for item in found) if text]
+
+
+def _words(part: str, total: int) -> int:
+    """Longueur demandée pour un extrait : selon ce qui s'y dit, dans la limite du récit."""
+    most = min(_MAX_PART_WORDS, _MAX_STORY_WORDS // total)
+    return max(_MIN_PART_WORDS, min(most, len(part) // _TRANSCRIPT_LENGTH_PER_WORD))
