@@ -6,7 +6,7 @@
  * est consommé à sa première lecture.
  */
 const STORAGE_KEY = "hunter:flash";
-const FLASH_KINDS = ["loggedOut", "registered"] as const;
+const FLASH_KINDS = ["loggedOut", "idle", "registered"] as const;
 
 export type FlashKind = (typeof FLASH_KINDS)[number];
 
