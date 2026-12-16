@@ -53,7 +53,7 @@ export function GmTools() {
   const text = labels.table.tools;
 
   return (
-    <nav className="absolute top-1.5 left-[calc(50%+36px)] flex -translate-x-1/2 gap-2">
+    <nav className="flex gap-2">
       <Tool label={text.players} hint={text.playersHint} onOpen={openPlayersTool}>
         <circle cx="7.5" cy="4.5" r="3.5" />
         <path d="M1 19c0-3.5 2.9-6 6.5-6s6.5 2.5 6.5 6" />
