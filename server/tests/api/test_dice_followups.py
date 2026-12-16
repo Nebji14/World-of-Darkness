@@ -124,31 +124,42 @@ def test_simplified_npc_rolls_initiative(ctx: TestContext) -> None:
 # --- Encart d'initiative ----------------------------------------------------------------
 
 
-def test_initiative_board_is_revealed_by_the_gm_then_closed(ctx: TestContext) -> None:
-    gm, lea = game_master(ctx), player(ctx, "lea.vale")
+def test_initiative_board_opens_for_all_at_the_first_roll(ctx: TestContext) -> None:
+    gm, lea, tom = game_master(ctx), player(ctx, "lea.vale"), player(ctx, "tom.marsh")
+    empty: dict[str, object] = {"entries": [], "active_id": None}
+    assert tom.request("GET", "/api/initiative").json() == empty
     isaac = create(lea)
-    npc = new_npc(gm)
-    ctx.dice.faces = [2, 9]
+    ctx.dice.faces = [2]
+
     _roll(lea, isaac, kind="initiative")
-    _roll(gm, npc, kind="initiative")
 
-    hidden = lea.request("GET", "/api/initiative").json()
-    assert hidden == {"shown": False, "entries": [], "active_id": None}
-    pending = gm.request("GET", "/api/initiative").json()["entries"]
-    assert [entry["is_npc"] for entry in pending] == [True, False]
+    for viewer in (gm, lea, tom):
+        board = viewer.request("GET", "/api/initiative").json()
+        assert [entry["character_id"] for entry in board["entries"]] == [isaac["id"]]
+        assert board["active_id"] == isaac["id"]
 
-    assert lea.request("POST", "/api/initiative/show").status_code == 403
-    assert gm.request("POST", "/api/initiative/show").status_code == 204
-    shown = lea.request("GET", "/api/initiative").json()
-    assert shown["shown"] is True
-    assert shown["entries"][0]["total"] >= shown["entries"][1]["total"]
-
+    assert lea.request("DELETE", "/api/initiative").status_code == 403
     assert gm.request("DELETE", "/api/initiative").status_code == 204
-    assert lea.request("GET", "/api/initiative").json() == {
-        "shown": False,
-        "entries": [],
-        "active_id": None,
-    }
+    assert tom.request("GET", "/api/initiative").json() == empty
+
+
+def test_best_score_starts_until_the_gm_passes_the_turn(ctx: TestContext) -> None:
+    gm, lea, tom = game_master(ctx), player(ctx, "lea.vale"), player(ctx, "tom.marsh")
+    isaac, ruth, npc = create(lea), create(tom), new_npc(gm)
+
+    def active() -> str:
+        return str(lea.request("GET", "/api/initiative").json()["active_id"])
+
+    ctx.dice.faces = [2, 8, 10]
+    _roll(lea, isaac, kind="initiative")
+    assert active() == isaac["id"]
+    _roll(tom, ruth, kind="initiative")
+    assert active() == ruth["id"]
+
+    gm.request("POST", "/api/initiative/next")
+    assert active() == isaac["id"]
+    _roll(gm, npc, kind="initiative")
+    assert active() == isaac["id"]
 
 
 def test_new_initiative_roll_replaces_the_previous_one(ctx: TestContext) -> None:
@@ -170,7 +181,6 @@ def test_gm_passes_the_turn_down_the_order_then_back_to_the_top(ctx: TestContext
     ctx.dice.faces = [2, 9]
     _roll(lea, isaac, kind="initiative")
     _roll(gm, npc, kind="initiative")
-    gm.request("POST", "/api/initiative/show")
 
     def active() -> str | None:
         active_id: str | None = lea.request("GET", "/api/initiative").json()["active_id"]
@@ -194,7 +204,6 @@ def test_gm_hands_the_turn_to_a_listed_character_only(ctx: TestContext) -> None:
     ctx.dice.faces = [2, 9]
     _roll(lea, isaac, kind="initiative")
     _roll(gm, npc, kind="initiative")
-    gm.request("POST", "/api/initiative/show")
 
     pick = {"character_id": isaac["id"]}
     assert lea.request("PUT", "/api/initiative/active", json=pick).status_code == 403
