@@ -8,14 +8,14 @@ import { useCallback, useEffect, useState } from "react";
 
 import type { RealtimeClient, RealtimeStatus } from "@/shared/realtime/client";
 
-import { fetchCurrentGame, type GameStart } from "./api";
+import { fetchCurrentGame, type CurrentGame } from "./api";
 
 /** Retourne `undefined` tant que l'état n'est pas connu. */
 export function useCurrentGame(
   realtime: RealtimeClient | null,
   status: RealtimeStatus,
-): GameStart | undefined {
-  const [game, setGame] = useState<GameStart | undefined>(undefined);
+): CurrentGame | null | undefined {
+  const [game, setGame] = useState<CurrentGame | null | undefined>(undefined);
 
   const reload = useCallback(() => {
     fetchCurrentGame().then(setGame, (error: unknown) =>

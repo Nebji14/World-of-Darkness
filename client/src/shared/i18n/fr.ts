@@ -225,6 +225,8 @@ export const fr = {
     music_not_configured: "La recherche de musique n'est pas encore configurée sur le serveur.",
     music_quota_reached:
       "Le nombre de recherches du jour est atteint. Tes playlists restent disponibles.",
+    recording_closed: "Cette partie est terminée depuis trop longtemps.",
+    transcription_not_configured: "La transcription n'est pas encore configurée sur le serveur.",
     service_unavailable: "Le service est momentanément indisponible. Réessaie dans un instant.",
     internal_error: "Une erreur est survenue. Réessaie dans un instant.",
     network_error:

@@ -118,6 +118,11 @@ class TableService:
         """Joueurs actuellement connectés à la table."""
         return {seat.account_id for seat in self._seats.seats() if seat.online}
 
+    async def character_names(self) -> list[str]:
+        """Noms des personnages joués par les joueurs assis."""
+        seated = [seat.account_id for seat in self._seats.seats()]
+        return [played.name for played in (await self._characters.played_by(seated)).values()]
+
     async def state(self) -> TableState:
         """Retourne l'état courant de la table."""
         if self._gm is None:

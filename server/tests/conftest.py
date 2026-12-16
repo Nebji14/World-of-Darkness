@@ -38,6 +38,7 @@ from app.services.players import PlayerService
 from app.services.playlists import PlaylistService
 from app.services.portraits import PortraitFiles, PortraitService
 from app.services.private_threads import PrivateThreadService
+from app.services.recording import RecordingService
 from app.services.resources import ResourceService
 from app.services.roll_costs import RollCosts
 from app.services.sheet_items import SheetItemService
@@ -46,7 +47,7 @@ from app.services.table import TableService
 from tests.fake_account_closure import FakeAccountClosureStore
 from tests.fake_characters import FakeCharacterStore
 from tests.fake_dice import ScriptedDice
-from tests.fake_games import FakeGameStore, FakeNow
+from tests.fake_games import FakeGameStore, FakeNow, FakeSpeechStore, FakeTranscriber
 from tests.fake_images import FakeFileStorage, FakeImageStore
 from tests.fake_music import (
     FakeClock,
@@ -88,6 +89,8 @@ class TestContext:
     clock: FakeClock
     games: FakeGameStore
     now: FakeNow
+    speech: FakeSpeechStore
+    transcriber: FakeTranscriber
 
 
 @pytest.fixture
@@ -130,6 +133,8 @@ def ctx(settings: Settings) -> Iterator[TestContext]:
     clock = FakeClock()
     games = FakeGameStore()
     now = FakeNow()
+    speech = FakeSpeechStore()
+    transcriber = FakeTranscriber()
     shown_portraits = ShownPortraits()
     container = Container(
         settings=settings,
@@ -159,6 +164,7 @@ def ctx(settings: Settings) -> Iterator[TestContext]:
         private_thread_service=PrivateThreadService(FakePrivateThreadStore(messages, accounts)),
         table_service=table_service,
         game_service=GameService(games, table_service, hub, now),
+        recording_service=RecordingService(games, speech, transcriber, table_service, now),
         hub=hub,
         tickets=TicketStore(),
         character_service=CharacterService(characters, characters, access, portrait_files),
@@ -203,4 +209,6 @@ def ctx(settings: Settings) -> Iterator[TestContext]:
             clock,
             games,
             now,
+            speech,
+            transcriber,
         )

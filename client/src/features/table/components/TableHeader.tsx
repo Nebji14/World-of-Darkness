@@ -4,9 +4,10 @@
  * de la partie les suit.
  */
 import type { Account } from "@/features/auth/api";
-import type { GameStart } from "@/features/games/api";
+import type { CurrentGame } from "@/features/games/api";
 import { GameControl } from "@/features/games/components/GameControl";
 import { GameStatus } from "@/features/games/components/GameStatus";
+import { RecordingPause } from "@/features/recording/components/RecordingPause";
 import { labels } from "@/shared/i18n";
 import { openProfile } from "@/shared/windows/detached";
 
@@ -15,7 +16,7 @@ import { GmTools } from "./GmTools";
 
 interface TableHeaderProps {
   readonly account: Account;
-  readonly game: GameStart | undefined;
+  readonly game: CurrentGame | null | undefined;
   readonly loggingOut: boolean;
   readonly onLogout: () => void;
 }
@@ -35,6 +36,12 @@ export function TableHeader({ account, game, loggingOut, onLogout }: TableHeader
       <GameStatus game={game} className={isGm ? "left-[340px]" : "left-1/2 -translate-x-1/2"} />
       {isGm && <GmTools />}
       {isGm && <GameControl game={game} className="absolute top-[15px] left-[924px]" />}
+      {isGm && game && (
+        <RecordingPause
+          paused={game.recordingPaused}
+          className="absolute top-[15px] left-[1118px]"
+        />
+      )}
 
       <button
         type="button"

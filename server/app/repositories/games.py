@@ -7,6 +7,8 @@ import asyncpg
 
 from app.domain.games import Attendance, AttendanceChanges, Game
 
+_SELECT = "select id, started_at, ended_at, recording_paused_at from game"
+
 
 class PgGameRepository:
     """Dépôt des parties sur PostgreSQL.
@@ -20,10 +22,17 @@ class PgGameRepository:
 
     async def current(self) -> Game | None:
         """Retourne la partie en cours."""
-        row = await self._pool.fetchrow(
-            "select id, started_at, ended_at from game where ended_at is null"
+        return _game(await self._pool.fetchrow(f"{_SELECT} where ended_at is null"))
+
+    async def get(self, game_id: UUID) -> Game | None:
+        """Retourne une partie, terminée ou non."""
+        return _game(await self._pool.fetchrow(f"{_SELECT} where id = $1", game_id))
+
+    async def set_recording_paused(self, game_id: UUID, paused_at: datetime | None) -> None:
+        """Suspend l'enregistrement d'une partie, ou le relance avec ``None``."""
+        await self._pool.execute(
+            "update game set recording_paused_at = $2 where id = $1", game_id, paused_at
         )
-        return None if row is None else Game(row["id"], row["started_at"], row["ended_at"])
 
     async def start(self, now: datetime) -> bool:
         """Ouvre une partie ; ``False`` si une autre est déjà en cours."""
@@ -86,3 +95,9 @@ class PgGameRepository:
                 list(changes.arrived),
                 now,
             )
+
+
+def _game(row: asyncpg.Record | None) -> Game | None:
+    if row is None:
+        return None
+    return Game(row["id"], row["started_at"], row["ended_at"], row["recording_paused_at"])

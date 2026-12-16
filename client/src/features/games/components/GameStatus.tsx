@@ -2,16 +2,16 @@
 import { fill, labels } from "@/shared/i18n";
 import { since } from "@/shared/format/date";
 
-import type { GameStart } from "../api";
+import type { CurrentGame } from "../api";
 
 interface GameStatusProps {
-  readonly game: GameStart | undefined;
+  readonly game: CurrentGame | null | undefined;
   readonly className: string;
 }
 
 export function GameStatus({ game, className }: GameStatusProps) {
   const text = labels.games;
-  const running = game instanceof Date;
+  const running = game !== undefined && game !== null;
 
   return (
     <p
@@ -24,7 +24,7 @@ export function GameStatus({ game, className }: GameStatusProps) {
         aria-hidden="true"
         className={`size-2 rounded-full ${running ? "bg-online" : "bg-ink-faint"}`}
       />
-      {running ? fill(text.running, { time: since(game).toUpperCase() }) : text.none}
+      {running ? fill(text.running, { time: since(game.startedAt).toUpperCase() }) : text.none}
     </p>
   );
 }

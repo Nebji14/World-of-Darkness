@@ -28,6 +28,8 @@ class GameStore(Protocol):
 
     async def end(self, game_id: UUID, now: datetime) -> None: ...
 
+    async def set_recording_paused(self, game_id: UUID, paused_at: datetime | None) -> None: ...
+
     async def latest_attendance(self, game_id: UUID) -> list[Attendance]: ...
 
     async def apply_attendance(
@@ -104,6 +106,22 @@ class GameService:
             if game is None:
                 return
             await self._games.end(game.id, self._now())
+        await self._broadcaster.game_changed()
+
+    async def pause_recording(self, actor: Account, paused: bool) -> None:
+        """Suspend ou relance l'enregistrement, sans arrêter la partie.
+
+        Sans effet entre deux parties, ou si l'enregistrement est déjà dans cet état.
+
+        Raises:
+            AppError: ``forbidden`` pour un joueur.
+        """
+        _require_gm(actor)
+        async with self._lock:
+            game = await self._games.current()
+            if game is None or (game.recording_paused_at is not None) is paused:
+                return
+            await self._games.set_recording_paused(game.id, self._now() if paused else None)
         await self._broadcaster.game_changed()
 
     async def presence_changed(self) -> None:

@@ -58,6 +58,8 @@ class ErrorCode(StrEnum):
     MUSIC_NOT_CONFIGURED = "music_not_configured"
     MUSIC_QUOTA_REACHED = "music_quota_reached"
     GIFS_NOT_CONFIGURED = "gifs_not_configured"
+    RECORDING_CLOSED = "recording_closed"
+    TRANSCRIPTION_NOT_CONFIGURED = "transcription_not_configured"
     SERVICE_UNAVAILABLE = "service_unavailable"
     INTERNAL_ERROR = "internal_error"
 
