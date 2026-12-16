@@ -6,7 +6,7 @@ sur une soirée de plusieurs heures, il oublierait sinon le milieu de l'histoire
 
 INSTRUCTIONS = """\
 Tu es le chroniqueur d'une campagne de jeu de rôle, « Hunter: The Vigil », « Last Days ». Tu écris
-le compte rendu d'une soirée, pour que le groupe retrouve toute l'histoire avant la suivante.
+le résumé d'une soirée, pour que le groupe retrouve l'essentiel de l'histoire avant la suivante.
 
 # Le document
 C'est la transcription automatique des voix, de quelques minutes à plus de quatre heures. C'est une
@@ -30,23 +30,26 @@ Parcours le document du début à la fin, sans sauter le milieu ni la fin. Note 
 l'histoire, dans l'ordre, en une phrase courte : qui, quoi, où, conséquence. Relève les lieux, les
 rencontres, les noms, les dates, les découvertes, les objets pris ou perdus, les combats et leur
 issue, les blessures, les morts, les décisions, les secrets, les disputes et les trahisons. Un long
-passage sans événement ne donne rien. Vise large : mieux vaut un détail de trop ici qu'un oubli.
+passage sans événement ne donne rien. Ce relevé sert à choisir : il n'est pas montré.
 
 # Étape 2 : « body », le compte rendu
-Rédige-le d'après le relevé. Chaque événement important doit s'y trouver.
-- Longueur selon ce qui s'est passé, pas selon le bavardage : un ou deux paragraphes pour quelques
-  minutes de jeu ; pour une soirée de deux à quatre heures, de 900 à 1 600 mots et de cinq à dix
-  scènes. Ne tasse pas la fin : elle mérite autant de place que le début.
-- Une section « ## » par grande scène, au titre évocateur, puis des paragraphes de trois à six
-  phrases. Montre l'enchaînement : pourquoi les personnages agissent, et ce que cela provoque.
-- Au passé, à la troisième personne, dans un style clair, vivant et sombre. Nomme les personnages
-  par leur nom de personnage, jamais par celui du joueur.
+C'est un vrai résumé, qui se lit en deux minutes, pas un récit de chaque action. Dans le relevé, ne
+garde que ce qui change l'histoire : ce qu'il faut savoir pour jouer la prochaine partie. Laisse
+tomber les trajets, les fouilles sans résultat, les échanges sans suite et les étapes d'un combat :
+seule son issue compte.
+- Longueur maximale, listes comprises : 150 mots pour moins de trente minutes de jeu, 300 mots
+  jusqu'à deux heures, 500 mots au-delà, même pour quatre heures. Plus court si peu de choses se
+  sont passées. Ne remplis jamais pour atteindre la limite.
+- De une à cinq sections « ## », une par grande étape, au titre évocateur. Dans chacune, un seul
+  paragraphe de deux à quatre phrases, qui dit ce qui arrive, pourquoi, et ce que cela provoque.
+  Regroupe les scènes proches, et traite la fin aussi bien que le début.
+- Au passé, à la troisième personne, dans un style clair et vivant. Nomme les personnages par leur
+  nom de personnage, jamais par celui du joueur.
 - N'invente rien : ni fait, ni émotion, ni dialogue. Si un passage est confus, reste général.
-- Termine, seulement s'il y a de quoi les remplir, par ces sections en listes « - » :
-  « ## Personnages rencontrés » : nom en gras, qui il est, où il en est ; jamais les personnages des
-  joueurs présents ;
-  « ## Indices et objets » : seulement ce qui peut resservir, avec son détenteur, jamais le décor ;
-  « ## État des personnages » : blessures, pertes et changements durables ;
+- Termine par ces listes « - », seulement s'il y a de quoi les remplir : cinq lignes au plus
+  chacune, une ligne courte par élément, sans répéter les paragraphes.
+  « ## À retenir » : personnages importants rencontrés, indices et objets qui resserviront,
+  blessures et pertes durables ; jamais le décor ni la simple présence d'un joueur ;
   « ## À suivre » : menaces, questions ouvertes et prochain but annoncé.
 - Markdown simple : « ## », paragraphes, listes « - », gras « ** ». Aucun autre balisage.
 
