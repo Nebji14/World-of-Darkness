@@ -16,6 +16,7 @@ from app.api import (
     characters,
     chat,
     dice,
+    game_folders,
     games,
     google_auth,
     health,
@@ -27,6 +28,7 @@ from app.api import (
     playlists,
     portraits,
     realtime,
+    reports,
     resources,
     sheet_items,
 )
@@ -39,6 +41,8 @@ from app.core.logging import configure_logging
 from app.core.middleware import register_middlewares
 from app.core.rate_limit import RateLimiter
 from app.core.security import SupabaseTokenVerifier
+from app.gateways.gemini import GeminiGateway
+from app.gateways.gemini_speech import GeminiSpeechGateway
 from app.gateways.giphy import GiphyGateway
 from app.gateways.groq import GroqGateway
 from app.gateways.itunes import ItunesGateway
@@ -52,6 +56,7 @@ from app.repositories.account_closure import PgAccountClosureRepository
 from app.repositories.accounts import PgAccountRepository
 from app.repositories.characters import PgCharacterRepository
 from app.repositories.chat import PgChatRepository
+from app.repositories.game_folders import PgGameFolderRepository
 from app.repositories.games import PgGameRepository
 from app.repositories.images import PgImageRepository
 from app.repositories.npcs import PgNpcRepository
@@ -59,6 +64,7 @@ from app.repositories.players import PgPlayerRepository
 from app.repositories.playlists import PgPlaylistRepository
 from app.repositories.portraits import PgPortraitRepository
 from app.repositories.private_threads import PgPrivateThreadRepository
+from app.repositories.reports import PgReportRepository
 from app.repositories.resources import PgResourceRepository
 from app.repositories.sheet_items import PgSheetItemRepository
 from app.repositories.speech import PgSpeechRepository
@@ -71,6 +77,7 @@ from app.services.character_access import CharacterAccess
 from app.services.characters import CharacterService
 from app.services.chat import ChatService
 from app.services.dice import DiceService
+from app.services.game_folders import GameFolderService
 from app.services.games import GameService
 from app.services.gif_search import GifSearchService
 from app.services.google_auth import GoogleAuthService
@@ -88,11 +95,13 @@ from app.services.playlists import PlaylistService
 from app.services.portraits import PortraitFiles, PortraitService
 from app.services.private_threads import PrivateThreadService
 from app.services.recording import RecordingService
+from app.services.reports import ReportService
 from app.services.resources import ResourceService
 from app.services.roll_costs import RollCosts
 from app.services.sheet_items import SheetItemService
 from app.services.shown_portraits import ShownPortraits
 from app.services.table import TableService
+from app.services.transcription import RelayTranscriber
 
 # Relance de secours, si le lanceur a quitté la table : son écran relance de
 # lui-même quelques secondes après avoir montré les dés, même si d'autres jets
@@ -136,6 +145,9 @@ def create_app(settings: Settings | None = None, container: Container | None = N
             owner_check = OwnerCheck(accounts, identity)
             chat_repository = PgChatRepository(pool)
             game_repository = PgGameRepository(pool)
+            report_service = ReportService(
+                PgReportRepository(pool), GeminiGateway(settings, http_client), accounts, hub
+            )
             chat_service = ChatService(chat_repository, hub)
             music_service = MusicService(hub)
             initiative_service = InitiativeService(hub)
@@ -174,12 +186,21 @@ def create_app(settings: Settings | None = None, container: Container | None = N
                 chat_service=chat_service,
                 private_thread_service=PrivateThreadService(PgPrivateThreadRepository(pool)),
                 table_service=table_service,
-                game_service=GameService(game_repository, table_service, hub),
+                game_service=GameService(game_repository, table_service, hub, report_service),
                 recording_service=RecordingService(
                     game_repository,
                     PgSpeechRepository(pool),
-                    GroqGateway(settings, http_client),
+                    RelayTranscriber(
+                        [
+                            GeminiSpeechGateway(settings, http_client),
+                            GroqGateway(settings, http_client),
+                        ]
+                    ),
                     table_service,
+                ),
+                report_service=report_service,
+                game_folder_service=GameFolderService(
+                    PgGameFolderRepository(pool), report_service.notify
                 ),
                 hub=hub,
                 tickets=TicketStore(),
@@ -219,9 +240,11 @@ def create_app(settings: Settings | None = None, container: Container | None = N
                 music_service=music_service,
                 playlist_service=PlaylistService(PgPlaylistRepository(pool), hub),
             )
+            await report_service.resume()
             try:
                 yield
             finally:
+                report_service.close()
                 music_service.close()
                 await pool.close()
 
@@ -248,6 +271,8 @@ def create_app(settings: Settings | None = None, container: Container | None = N
     app.include_router(chat.router)
     app.include_router(dice.router)
     app.include_router(games.router)
+    app.include_router(reports.router)
+    app.include_router(game_folders.router)
     app.include_router(initiative.router)
     app.include_router(characters.router)
     app.include_router(sheet_items.router)

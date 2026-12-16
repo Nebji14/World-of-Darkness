@@ -10,7 +10,7 @@ from app.domain.games import Game
 from app.domain.speech import ClipPiece
 
 # Prise de parole d'un extrait, en millisecondes : « position:ancienneté ».
-PieceParam = Annotated[str, StringConstraints(pattern=r"^[0-9]{1,5}:[0-9]{1,8}$")]
+PieceParam = Annotated[str, StringConstraints(pattern=r"^[0-9]{1,6}:[0-9]{1,8}$")]
 
 
 class RunningGameResponse(BaseModel):

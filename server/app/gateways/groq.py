@@ -11,29 +11,19 @@ import httpx
 
 from app.core.config import Settings
 from app.domain.speech import Segment
+from app.gateways.transcription import (
+    ClipRefusedError,
+    TranscriptionBusyError,
+    TranscriptionError,
+    TranscriptionNotConfiguredError,
+)
 
 logger = logging.getLogger(__name__)
 
 _URL = "https://api.groq.com/openai/v1/audio/transcriptions"
 _MODEL = "whisper-large-v3-turbo"
 _LANGUAGE = "fr"
-_TIMEOUT_SECONDS = 30.0
-
-
-class TranscriptionError(Exception):
-    """Le service est injoignable ou en panne : l'extrait peut être renvoyé."""
-
-
-class TranscriptionNotConfiguredError(TranscriptionError):
-    """La clé d'accès est absente ou refusée."""
-
-
-class TranscriptionBusyError(TranscriptionError):
-    """La limite de l'offre gratuite est atteinte pour le moment."""
-
-
-class ClipRefusedError(TranscriptionError):
-    """L'extrait est illisible : le renvoyer ne servirait à rien."""
+_TIMEOUT_SECONDS = 45.0
 
 
 class GroqGateway:
@@ -48,17 +38,18 @@ class GroqGateway:
         self._key = settings.groq_api_key.get_secret_value()
         self._client = client
 
-    async def transcribe(self, audio: bytes, hint: str) -> list[Segment]:
+    async def transcribe(self, audio: bytes, names: list[str]) -> list[Segment]:
         """Reconnaît les phrases d'un extrait WAVE.
 
         Args:
-            hint: contexte donné au modèle, pour l'orthographe des noms propres.
+            names: noms propres attendus, pour leur orthographe.
 
         Raises:
             TranscriptionError: si la transcription échoue ; la classe précise la cause.
         """
         if not self._key:
             raise TranscriptionNotConfiguredError
+        hint = f"Partie de jeu de rôle Hunter. Personnages : {', '.join(names)}." if names else ""
         try:
             response = await self._client.post(
                 _URL,

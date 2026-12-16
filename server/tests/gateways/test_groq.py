@@ -9,9 +9,9 @@ from pydantic import SecretStr
 
 from app.core.config import Settings
 from app.domain.speech import Segment
-from app.gateways.groq import (
+from app.gateways.groq import GroqGateway
+from app.gateways.transcription import (
     ClipRefusedError,
-    GroqGateway,
     TranscriptionBusyError,
     TranscriptionError,
     TranscriptionNotConfiguredError,
@@ -28,7 +28,7 @@ def transcribe(settings: Settings, response: httpx.Response, key: str = "cle") -
 
     async def run() -> list[Segment]:
         async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
-            return await GroqGateway(configured, client).transcribe(b"RIFF", "Isaac")
+            return await GroqGateway(configured, client).transcribe(b"RIFF", ["Isaac"])
 
     return asyncio.run(run())
 

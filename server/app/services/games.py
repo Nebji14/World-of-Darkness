@@ -49,6 +49,12 @@ class GameBroadcaster(Protocol):
     async def game_changed(self) -> None: ...
 
 
+class EndedGameListener(Protocol):
+    """Prévenu de la fin d'une partie, pour en rédiger le résumé."""
+
+    async def game_ended(self, game_id: UUID) -> None: ...
+
+
 def _utc_now() -> datetime:
     return datetime.now(UTC)
 
@@ -60,6 +66,7 @@ class GameService:
         games: accès aux parties enregistrées.
         presence: joueurs connectés à la table.
         broadcaster: diffusion du changement à la table.
+        reports: rédaction du résumé à la fin d'une partie.
         now: horloge, remplacée par les tests.
     """
 
@@ -68,11 +75,13 @@ class GameService:
         games: GameStore,
         presence: Presence,
         broadcaster: GameBroadcaster,
+        reports: EndedGameListener,
         now: Callable[[], datetime] = _utc_now,
     ) -> None:
         self._games = games
         self._presence = presence
         self._broadcaster = broadcaster
+        self._reports = reports
         self._now = now
         # Deux connexions simultanées ne doivent pas noter deux fois une arrivée.
         self._lock = asyncio.Lock()
@@ -107,6 +116,7 @@ class GameService:
                 return
             await self._games.end(game.id, self._now())
         await self._broadcaster.game_changed()
+        await self._reports.game_ended(game.id)
 
     async def pause_recording(self, actor: Account, paused: bool) -> None:
         """Suspend ou relance l'enregistrement, sans arrêter la partie.

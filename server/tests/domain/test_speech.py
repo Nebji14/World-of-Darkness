@@ -7,7 +7,7 @@ from uuid import uuid4
 import pytest
 
 from app.domain.games import Game
-from app.domain.speech import ClipPiece, Segment, is_wave, spoken_lines
+from app.domain.speech import ClipPiece, Segment, Word, is_wave, sentences, spoken_lines
 
 NOW = datetime(2026, 12, 16, 21, 0, tzinfo=UTC)
 GAME = Game(uuid4(), NOW - timedelta(hours=1))
@@ -65,3 +65,14 @@ def test_words_before_the_game_are_dropped() -> None:
 def test_wave_signature() -> None:
     assert is_wave(b"RIFF\x00\x00\x00\x00WAVEfmt ")
     assert not is_wave(b"OggS")
+
+
+def test_words_are_cut_at_the_end_of_a_sentence_or_when_it_is_too_long() -> None:
+    words = [Word(_s(0), "Qui"), Word(_s(1), "va ?"), Word(_s(2), "Moi"), Word(_s(20), "aussi")]
+
+    assert sentences(words) == [
+        Segment(_s(0), "Qui va ?"),
+        Segment(_s(2), "Moi"),
+        Segment(_s(20), "aussi"),
+    ]
+    assert sentences([]) == []

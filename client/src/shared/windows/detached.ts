@@ -29,6 +29,7 @@ export const PLAYERS_TOOL_PATH = "/outils/joueurs";
 export const IMAGES_TOOL_PATH = "/outils/images";
 export const NPCS_TOOL_PATH = "/outils/pnj";
 export const MUSIC_TOOL_PATH = "/outils/musique";
+export const REPORTS_TOOL_PATH = "/outils/parties";
 /** Paramètre d'adresse qui ouvre une fiche directement en mode modification. */
 export const EDIT_MODE_PARAM = "mode";
 export const EDIT_MODE_VALUE = "modification";
@@ -97,6 +98,11 @@ export function openNpcsTool(): void {
 /** Outil Musique du MJ. */
 export function openMusicTool(): void {
   openDetached("hunter-outil-musique", MUSIC_TOOL_PATH, TOOL_WINDOW);
+}
+
+/** Historique des parties du MJ. */
+export function openReportsTool(): void {
+  openDetached("hunter-outil-parties", REPORTS_TOOL_PATH, TOOL_WINDOW);
 }
 
 /** Ferme toutes les fenêtres détachées ouvertes depuis cette fenêtre. */

@@ -6,8 +6,8 @@
  */
 import { ApiError } from "@/shared/api/client";
 
-/** Environ vingt minutes de parole ; au-delà, les plus anciens sont abandonnés. */
-const MAX_PENDING = 40;
+/** Jusqu'à quarante minutes de parole ; au-delà, les plus anciens sont abandonnés. */
+const MAX_PENDING = 20;
 export const RETRY_MS = 15_000;
 
 /** Un renvoi ne sert que si la cause peut disparaître d'elle-même. */

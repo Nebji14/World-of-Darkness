@@ -36,6 +36,7 @@ EVENT_MUSIC_CHANGED = "music.changed"
 EVENT_PLAYLISTS_CHANGED = "playlists.changed"
 EVENT_INITIATIVE_CHANGED = "initiative.changed"
 EVENT_GAME_CHANGED = "game.changed"
+EVENT_REPORTS_CHANGED = "reports.changed"
 
 __all__ = ["CLOSE_TABLE_FULL", "CLOSE_UNAUTHENTICATED", "ConnectionHub"]
 
@@ -144,6 +145,12 @@ class ConnectionHub:
     async def game_changed(self) -> None:
         """Signale le début ou la fin d'une partie, sans donnée : chacun relit l'état."""
         await self._broadcast(EVENT_GAME_CHANGED, {})
+
+    async def reports_changed(self, recipients: set[UUID]) -> None:
+        """Signale au MJ un changement des résumés, sans donnée : l'historique les relit."""
+        payload: dict[str, Any] = {"type": EVENT_REPORTS_CHANGED, "data": {}}
+        targets = [ws for ws, owner in self._connections.items() if owner in recipients]
+        await asyncio.gather(*(self._send(ws, payload) for ws in targets))
 
     async def playlists_changed(self) -> None:
         """Signale un changement des playlists, sans donnée : l'outil du MJ les relit."""

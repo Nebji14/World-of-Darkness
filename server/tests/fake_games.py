@@ -88,11 +88,11 @@ class FakeTranscriber:
     """Reconnaît toujours la même phrase ; ``failure`` simule un refus du service."""
 
     def __init__(self) -> None:
-        self.hints: list[str] = []
+        self.names: list[list[str]] = []
         self.failure: Exception | None = None
 
-    async def transcribe(self, audio: bytes, hint: str) -> list[Segment]:
-        self.hints.append(hint)
+    async def transcribe(self, audio: bytes, names: list[str]) -> list[Segment]:
+        self.names.append(names)
         if self.failure is not None:
             raise self.failure
         return [Segment(timedelta(), "La crypte est ouverte.")]

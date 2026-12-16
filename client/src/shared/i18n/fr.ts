@@ -112,6 +112,8 @@ export const fr = {
       npcsHint: "Feuilles de PNJ",
       music: "MUSIQUE / VIDÉO",
       musicHint: "Musique et vidéos YouTube de la table",
+      reports: "PARTIES",
+      reportsHint: "Parties jouées et leurs résumés",
     },
     connection: {
       reconnecting: "Connexion perdue. Reconnexion en cours…",
@@ -213,6 +215,8 @@ export const fr = {
     password_too_weak: "Le mot de passe ne respecte pas les règles de sécurité.",
     rate_limited: "Trop de tentatives. Patiente quelques minutes avant de réessayer.",
     not_found: "Élément introuvable.",
+    edit_conflict:
+      "Le texte a changé entre-temps. Copie ta saisie, annule, puis reprends la modification.",
     message_deleted: "Ce message a déjà été supprimé.",
     unsupported_image: "Format non accepté : seules les images PNG, JPEG, WebP et GIF le sont.",
     image_too_large: "Image trop lourde : 8 Mo au maximum.",

@@ -22,6 +22,7 @@ from app.services.character_access import CharacterAccess
 from app.services.characters import CharacterService
 from app.services.chat import ChatService
 from app.services.dice import DiceService
+from app.services.game_folders import GameFolderService
 from app.services.games import GameService
 from app.services.gif_search import GifSearchService
 from app.services.google_auth import GoogleAuthService
@@ -39,6 +40,7 @@ from app.services.playlists import PlaylistService
 from app.services.portraits import PortraitFiles, PortraitService
 from app.services.private_threads import PrivateThreadService
 from app.services.recording import RecordingService
+from app.services.reports import ReportService
 from app.services.resources import ResourceService
 from app.services.roll_costs import RollCosts
 from app.services.sheet_items import SheetItemService
@@ -58,6 +60,7 @@ from tests.fake_music import (
 from tests.fake_npcs import FakeNpcStore
 from tests.fake_players import FakePlayerStore
 from tests.fake_private_threads import FakePrivateThreadStore
+from tests.fake_reports import FakeGameFolderStore, FakeReportStore, FakeWriter
 from tests.fake_resources import FakeResourceStore
 from tests.fakes import (
     FakeAccountStore,
@@ -90,6 +93,8 @@ class TestContext:
     games: FakeGameStore
     now: FakeNow
     speech: FakeSpeechStore
+    reports: FakeReportStore
+    writer: FakeWriter
     transcriber: FakeTranscriber
 
 
@@ -135,6 +140,11 @@ def ctx(settings: Settings) -> Iterator[TestContext]:
     now = FakeNow()
     speech = FakeSpeechStore()
     transcriber = FakeTranscriber()
+    reports = FakeReportStore(games, speech, accounts)
+    writer = FakeWriter()
+    report_service = ReportService(
+        reports, writer, accounts, hub, now, last_clips_seconds=0, retry_seconds=(0,)
+    )
     shown_portraits = ShownPortraits()
     container = Container(
         settings=settings,
@@ -163,8 +173,10 @@ def ctx(settings: Settings) -> Iterator[TestContext]:
         chat_service=chat_service,
         private_thread_service=PrivateThreadService(FakePrivateThreadStore(messages, accounts)),
         table_service=table_service,
-        game_service=GameService(games, table_service, hub, now),
+        game_service=GameService(games, table_service, hub, report_service, now),
         recording_service=RecordingService(games, speech, transcriber, table_service, now),
+        report_service=report_service,
+        game_folder_service=GameFolderService(FakeGameFolderStore(reports), report_service.notify),
         hub=hub,
         tickets=TicketStore(),
         character_service=CharacterService(characters, characters, access, portrait_files),
@@ -210,5 +222,7 @@ def ctx(settings: Settings) -> Iterator[TestContext]:
             games,
             now,
             speech,
+            reports,
+            writer,
             transcriber,
         )
