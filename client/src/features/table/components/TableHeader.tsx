@@ -36,9 +36,9 @@ export function TableHeader({ account, game, loggingOut, onLogout }: TableHeader
       <GameStatus game={game} className={isGm ? "left-[340px]" : "left-1/2 -translate-x-1/2"} />
       {/* Un seul bloc : la scène s'élargit avec la fenêtre, et rien ne doit se chevaucher. */}
       {isGm && (
-        <div className="absolute top-0 left-[calc(50%-104px)] flex h-16 items-center">
+        <div className="absolute top-0 left-[calc(50%-124px)] flex h-16 items-center">
           <GmTools />
-          <GameControl game={game} className="relative ml-7" />
+          <GameControl game={game} className="relative ml-4" />
           {game && <RecordingPause paused={game.recordingPaused} className="relative ml-3" />}
         </div>
       )}

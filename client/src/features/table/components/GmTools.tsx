@@ -1,5 +1,5 @@
 /**
- * Outils du MJ dans l'en-tête : Joueurs, Images, PNJ, Musique.
+ * Outils du MJ dans l'en-tête : Joueurs, Images, PNJ, Musique, Parties.
  *
  * Ce composant n'est rendu que pour le compte MJ ; les droits sont de toute
  * façon contrôlés par le serveur à chaque appel.
@@ -12,6 +12,7 @@ import {
   openMusicTool,
   openNpcsTool,
   openPlayersTool,
+  openReportsTool,
 } from "@/shared/windows/detached";
 
 interface ToolProps {
@@ -89,6 +90,10 @@ export function GmTools() {
           fill="currentColor"
           stroke="none"
         />
+      </Tool>
+      <Tool label={text.reports} hint={text.reportsHint} onOpen={openReportsTool}>
+        <path d="M12 4.5C9.5 2.6 6 2 2 2.5v14c4-.5 7.5.1 10 2 2.5-1.9 6-2.5 10-2v-14c-4-.5-7.5.1-10 2z" />
+        <path d="M12 4.5v14" className="text-gold" stroke="currentColor" />
       </Tool>
     </nav>
   );

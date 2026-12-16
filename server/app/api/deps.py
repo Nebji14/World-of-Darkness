@@ -37,6 +37,7 @@ from app.services.playlists import PlaylistService
 from app.services.portraits import PortraitService
 from app.services.private_threads import PrivateThreadService
 from app.services.recording import RecordingService
+from app.services.reports import ReportService
 from app.services.resources import ResourceService
 from app.services.sheet_items import SheetItemService
 from app.services.table import TableService
@@ -60,6 +61,7 @@ class Container:
     table_service: TableService
     game_service: GameService
     recording_service: RecordingService
+    report_service: ReportService
     hub: ConnectionHub
     tickets: TicketStore
     character_service: CharacterService

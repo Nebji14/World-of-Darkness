@@ -27,6 +27,7 @@ from app.api import (
     playlists,
     portraits,
     realtime,
+    reports,
     resources,
     sheet_items,
 )
@@ -39,6 +40,7 @@ from app.core.logging import configure_logging
 from app.core.middleware import register_middlewares
 from app.core.rate_limit import RateLimiter
 from app.core.security import SupabaseTokenVerifier
+from app.gateways.gemini import GeminiGateway
 from app.gateways.giphy import GiphyGateway
 from app.gateways.groq import GroqGateway
 from app.gateways.itunes import ItunesGateway
@@ -59,6 +61,7 @@ from app.repositories.players import PgPlayerRepository
 from app.repositories.playlists import PgPlaylistRepository
 from app.repositories.portraits import PgPortraitRepository
 from app.repositories.private_threads import PgPrivateThreadRepository
+from app.repositories.reports import PgReportRepository
 from app.repositories.resources import PgResourceRepository
 from app.repositories.sheet_items import PgSheetItemRepository
 from app.repositories.speech import PgSpeechRepository
@@ -88,6 +91,7 @@ from app.services.playlists import PlaylistService
 from app.services.portraits import PortraitFiles, PortraitService
 from app.services.private_threads import PrivateThreadService
 from app.services.recording import RecordingService
+from app.services.reports import ReportService
 from app.services.resources import ResourceService
 from app.services.roll_costs import RollCosts
 from app.services.sheet_items import SheetItemService
@@ -136,6 +140,9 @@ def create_app(settings: Settings | None = None, container: Container | None = N
             owner_check = OwnerCheck(accounts, identity)
             chat_repository = PgChatRepository(pool)
             game_repository = PgGameRepository(pool)
+            report_service = ReportService(
+                PgReportRepository(pool), GeminiGateway(settings, http_client), accounts, hub
+            )
             chat_service = ChatService(chat_repository, hub)
             music_service = MusicService(hub)
             initiative_service = InitiativeService(hub)
@@ -174,13 +181,14 @@ def create_app(settings: Settings | None = None, container: Container | None = N
                 chat_service=chat_service,
                 private_thread_service=PrivateThreadService(PgPrivateThreadRepository(pool)),
                 table_service=table_service,
-                game_service=GameService(game_repository, table_service, hub),
+                game_service=GameService(game_repository, table_service, hub, report_service),
                 recording_service=RecordingService(
                     game_repository,
                     PgSpeechRepository(pool),
                     GroqGateway(settings, http_client),
                     table_service,
                 ),
+                report_service=report_service,
                 hub=hub,
                 tickets=TicketStore(),
                 character_service=CharacterService(
@@ -219,9 +227,11 @@ def create_app(settings: Settings | None = None, container: Container | None = N
                 music_service=music_service,
                 playlist_service=PlaylistService(PgPlaylistRepository(pool), hub),
             )
+            await report_service.resume()
             try:
                 yield
             finally:
+                report_service.close()
                 music_service.close()
                 await pool.close()
 
@@ -248,6 +258,7 @@ def create_app(settings: Settings | None = None, container: Container | None = N
     app.include_router(chat.router)
     app.include_router(dice.router)
     app.include_router(games.router)
+    app.include_router(reports.router)
     app.include_router(initiative.router)
     app.include_router(characters.router)
     app.include_router(sheet_items.router)
