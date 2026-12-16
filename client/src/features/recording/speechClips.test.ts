@@ -34,7 +34,8 @@ describe("SpeechClips", () => {
     speak(2_000);
     silence(10_000);
     speak(1_000);
-    silence(20_000);
+    expect(clips).toEqual([]);
+    silence(290_000);
 
     expect(clips).toHaveLength(1);
     expect(clips[0]?.pieces).toEqual([
@@ -46,12 +47,26 @@ describe("SpeechClips", () => {
 
   it("coupe un long monologue sans rien perdre", () => {
     silence(1_000);
-    speak(60_000);
+    // Une vraie voix baisse par instants : le bruit de fond n'est pas réévalué.
+    for (let seconds = 0; seconds < 250; seconds += 1) {
+      speak(900);
+      silence(100);
+    }
     recorder.flush();
 
     const blocks = clips.reduce((sum, clip) => sum + clip.blocks.length, 0);
-    expect(clips).toHaveLength(3);
-    expect(blocks).toBe(603);
+    expect(clips.map((clip) => clip.blocks.length).slice(0, 2)).toEqual([1_200, 1_200]);
+    expect(blocks).toBe(2_503);
+  });
+
+  it("reste sous la limite de prises de parole du serveur, même hachées", () => {
+    for (let count = 0; count < 200; count += 1) {
+      speak(200);
+      silence(800);
+    }
+    recorder.flush();
+
+    expect(Math.max(...clips.map((clip) => clip.pieces.length))).toBeLessThanOrEqual(130);
   });
 
   it("ignore un claquement isolé", () => {

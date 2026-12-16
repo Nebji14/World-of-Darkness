@@ -12,12 +12,16 @@ from datetime import datetime, timedelta
 
 from app.domain.games import Game
 
-# Extrait le plus long accepté : 40 secondes en 16 kHz, 16 bits, mono.
-MAX_CLIP_BYTES = 1_300_000
-MAX_PIECES = 60
+# Extrait le plus long accepté : 140 secondes en 16 kHz, 16 bits, mono.
+MAX_CLIP_BYTES = 4_500_000
+MAX_PIECES = 130
 MAX_LINE_LENGTH = 2000
 # Les derniers extraits arrivent après l'arrêt de la partie.
 LATE_CLIP_DELAY = timedelta(hours=1)
+
+_SENTENCE_ENDS = (".", "?", "!", "…")
+# Sans ponctuation, une phrase est tout de même coupée pour rester bien datée.
+_LONGEST_SENTENCE = timedelta(seconds=15)
 
 _SILENCE_PROBABILITY = 0.6
 _WEAK_CONFIDENCE = -1.0
@@ -60,6 +64,14 @@ class Segment:
 
 
 @dataclass(frozen=True, slots=True)
+class Word:
+    """Mot reconnu, avec sa position dans l'extrait."""
+
+    start: timedelta
+    text: str
+
+
+@dataclass(frozen=True, slots=True)
 class SpokenLine:
     """Phrase dite pendant la partie."""
 
@@ -70,6 +82,27 @@ class SpokenLine:
 def is_wave(content: bytes) -> bool:
     """Reconnaît un fichier son WAVE à sa signature."""
     return content[:4] == b"RIFF" and content[8:12] == b"WAVE"
+
+
+def sentences(words: list[Word]) -> list[Segment]:
+    """Réunit des mots datés en phrases, chacune à l'heure de son premier mot."""
+    result: list[Segment] = []
+    current: list[Word] = []
+    for word in words:
+        if current and (
+            current[-1].text.endswith(_SENTENCE_ENDS)
+            or word.start - current[0].start > _LONGEST_SENTENCE
+        ):
+            result.append(_sentence(current))
+            current = []
+        current.append(word)
+    if current:
+        result.append(_sentence(current))
+    return result
+
+
+def _sentence(words: list[Word]) -> Segment:
+    return Segment(words[0].start, " ".join(word.text for word in words))
 
 
 def spoken_lines(

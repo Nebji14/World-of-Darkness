@@ -41,6 +41,7 @@ from app.core.middleware import register_middlewares
 from app.core.rate_limit import RateLimiter
 from app.core.security import SupabaseTokenVerifier
 from app.gateways.gemini import GeminiGateway
+from app.gateways.gemini_speech import GeminiSpeechGateway
 from app.gateways.giphy import GiphyGateway
 from app.gateways.groq import GroqGateway
 from app.gateways.itunes import ItunesGateway
@@ -97,6 +98,7 @@ from app.services.roll_costs import RollCosts
 from app.services.sheet_items import SheetItemService
 from app.services.shown_portraits import ShownPortraits
 from app.services.table import TableService
+from app.services.transcription import RelayTranscriber
 
 # Relance de secours, si le lanceur a quitté la table : son écran relance de
 # lui-même quelques secondes après avoir montré les dés, même si d'autres jets
@@ -185,7 +187,12 @@ def create_app(settings: Settings | None = None, container: Container | None = N
                 recording_service=RecordingService(
                     game_repository,
                     PgSpeechRepository(pool),
-                    GroqGateway(settings, http_client),
+                    RelayTranscriber(
+                        [
+                            GeminiSpeechGateway(settings, http_client),
+                            GroqGateway(settings, http_client),
+                        ]
+                    ),
                     table_service,
                 ),
                 report_service=report_service,

@@ -14,9 +14,12 @@ const LEAD_BLOCKS = 3;
 const TAIL_BLOCKS = 7;
 /** Plus court, c'est un claquement ou un clic. */
 const MIN_VOICED_BLOCKS = 2;
-const MAX_CLIP_BLOCKS = 280;
-/** Une courte réplique n'attend pas plus longtemps avant d'être envoyée. */
-const MAX_WAIT_MS = 30_000;
+/**
+ * Deux minutes de parole, ou cinq minutes d'attente : l'offre gratuite de
+ * transcription compte les envois de toute la table, sur la journée.
+ */
+const MAX_CLIP_BLOCKS = 1_200;
+const MAX_WAIT_MS = 300_000;
 
 const MIN_LEVEL = 0.006;
 const VOICE_OVER_NOISE = 3;

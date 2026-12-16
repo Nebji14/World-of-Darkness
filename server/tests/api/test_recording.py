@@ -6,7 +6,7 @@ from uuid import UUID, uuid4
 import pytest
 from httpx import Response
 
-from app.gateways.groq import (
+from app.gateways.transcription import (
     ClipRefusedError,
     TranscriptionBusyError,
     TranscriptionError,
@@ -130,8 +130,8 @@ def test_invalid_clips_are_refused(ctx: TestContext) -> None:
 
     assert _send(gm, game_id, audio=b"OggS").status_code == 422
     assert _send(gm, game_id, piece="abc").status_code == 422
-    assert _send(gm, game_id, audio=AUDIO + b"0" * 1_300_000).status_code == 413
+    assert _send(gm, game_id, audio=AUDIO + b"0" * 4_500_000).status_code == 413
     assert _send(gm, str(uuid4())).status_code == 404
     ctx.client.cookies.clear()
     assert ctx.client.post(f"/api/games/{game_id}/clips/{uuid4()}?piece=0:0").status_code == 401
-    assert ctx.transcriber.hints == []
+    assert ctx.transcriber.names == []

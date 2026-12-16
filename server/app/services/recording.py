@@ -20,12 +20,13 @@ from app.domain.speech import (
     is_wave,
     spoken_lines,
 )
-from app.gateways.groq import (
+from app.gateways.transcription import (
     ClipRefusedError,
     TranscriptionBusyError,
     TranscriptionError,
     TranscriptionNotConfiguredError,
 )
+from app.services.transcription import Transcriber
 
 
 class GameDirectory(Protocol):
@@ -40,12 +41,6 @@ class SpeechStore(Protocol):
     async def add(
         self, game_id: UUID, account_id: UUID, clip_id: UUID, lines: list[SpokenLine]
     ) -> None: ...
-
-
-class Transcriber(Protocol):
-    """Service de transcription."""
-
-    async def transcribe(self, audio: bytes, hint: str) -> list[Segment]: ...
 
 
 class CastDirectory(Protocol):
@@ -116,10 +111,9 @@ class RecordingService:
             await self._speech.add(game.id, speaker.id, clip_id, lines)
 
     async def _transcribe(self, audio: bytes) -> list[Segment]:
-        names = ", ".join(await self._cast.character_names())
-        hint = f"Partie de jeu de rôle Hunter. Personnages : {names}." if names else ""
+        names = await self._cast.character_names()
         try:
-            return await self._transcriber.transcribe(audio, hint)
+            return await self._transcriber.transcribe(audio, names)
         except TranscriptionNotConfiguredError:
             raise AppError(
                 ErrorCode.TRANSCRIPTION_NOT_CONFIGURED,
