@@ -13,7 +13,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { type Account, fetchCurrentAccount, logout } from "@/features/auth/api";
 import { loginPathAfterLogout, PLAYER_LOGIN_PATH } from "@/features/auth/routes";
-import type { GameStart } from "@/features/games/api";
+import type { CurrentGame } from "@/features/games/api";
 import { useCurrentGame } from "@/features/games/useCurrentGame";
 import {
   createRealtimeClient,
@@ -35,8 +35,8 @@ export interface TableSession {
   readonly status: RealtimeStatus;
   /** Dernier état de présence reçu, `null` avant le premier. */
   readonly table: TableState | null;
-  /** Début de la partie en cours, `null` entre deux parties, `undefined` si inconnu. */
-  readonly game: GameStart | undefined;
+  /** Partie en cours, `null` entre deux parties, `undefined` si inconnu. */
+  readonly game: CurrentGame | null | undefined;
   readonly loggingOut: boolean;
   /** Ferme la session puis revient à l'écran de connexion. */
   logOut(): void;
@@ -124,7 +124,7 @@ export function useTableSession(): TableSession {
 
   // Pendant une partie, un joueur peut écouter longtemps sans toucher à rien.
   const game = useCurrentGame(realtime, status);
-  useIdleLogout(() => leave("idle"), game instanceof Date);
+  useIdleLogout(() => leave("idle"), game !== undefined && game !== null);
 
   return { account, realtime, status, table, game, loggingOut, logOut: () => leave("loggedOut") };
 }

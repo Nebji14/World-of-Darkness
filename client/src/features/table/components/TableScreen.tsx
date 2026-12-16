@@ -18,6 +18,8 @@ import { TableImages } from "@/features/images/components/TableImages";
 import { WillpowerOffer } from "@/features/dice/components/WillpowerOffer";
 import { InitiativeBoardView } from "@/features/initiative/components/InitiativeBoard";
 import { useInitiative } from "@/features/initiative/useInitiative";
+import { RecordingStatus } from "@/features/recording/components/RecordingStatus";
+import { useRecording } from "@/features/recording/useRecording";
 import { TableMusic } from "@/features/music/components/TableMusic";
 import { labels } from "@/shared/i18n";
 import { EmberParticles } from "@/shared/ui/EmberParticles";
@@ -41,6 +43,7 @@ export function TableScreen() {
   );
   useDiceSync(session.realtime);
   const initiative = useInitiative(session.realtime, session.status);
+  const recording = useRecording(session.game);
   const { account, table, game } = session;
 
   if (account === null) {
@@ -72,6 +75,10 @@ export function TableScreen() {
             game={game}
             loggingOut={session.loggingOut}
             onLogout={session.logOut}
+          />
+          <RecordingStatus
+            recording={recording}
+            className="absolute top-[76px] left-8 z-20 max-w-[460px]"
           />
           <TableSurface />
           {table !== null && (

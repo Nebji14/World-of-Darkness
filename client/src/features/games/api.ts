@@ -1,22 +1,36 @@
 /** Appels API des parties. */
 import { ApiError, apiRequest, isRecord } from "@/shared/api/client";
 
-/** Début de la partie en cours ; `null` entre deux parties. */
-export type GameStart = Date | null;
-
-export function parseCurrentGame(data: unknown): GameStart {
-  if (isRecord(data) && data.started_at === null) {
-    return null;
-  }
-  const start =
-    isRecord(data) && typeof data.started_at === "string" ? new Date(data.started_at) : null;
-  if (start === null || Number.isNaN(start.getTime())) {
-    throw new ApiError(502, "internal_error");
-  }
-  return start;
+export interface CurrentGame {
+  readonly id: string;
+  readonly startedAt: Date;
+  /** Le MJ a suspendu l'enregistrement ; la partie continue. */
+  readonly recordingPaused: boolean;
 }
 
-export function fetchCurrentGame(): Promise<GameStart> {
+/** Lit la partie en cours ; `null` entre deux parties. */
+export function parseCurrentGame(data: unknown): CurrentGame | null {
+  if (isRecord(data) && data.game === null) {
+    return null;
+  }
+  const game = isRecord(data) ? data.game : undefined;
+  if (
+    !isRecord(game) ||
+    typeof game.id !== "string" ||
+    typeof game.started_at !== "string" ||
+    typeof game.recording_paused !== "boolean" ||
+    Number.isNaN(Date.parse(game.started_at))
+  ) {
+    throw new ApiError(502, "internal_error");
+  }
+  return {
+    id: game.id,
+    startedAt: new Date(game.started_at),
+    recordingPaused: game.recording_paused,
+  };
+}
+
+export function fetchCurrentGame(): Promise<CurrentGame | null> {
   return apiRequest("/api/games/current", { parse: parseCurrentGame });
 }
 

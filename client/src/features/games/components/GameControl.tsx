@@ -9,10 +9,10 @@ import { useState } from "react";
 import { labels } from "@/shared/i18n";
 import { ConfirmDialog } from "@/shared/ui/ConfirmDialog";
 
-import { endGame, type GameStart, startGame } from "../api";
+import { endGame, type CurrentGame, startGame } from "../api";
 
 interface GameControlProps {
-  readonly game: GameStart | undefined;
+  readonly game: CurrentGame | null | undefined;
   readonly className: string;
 }
 

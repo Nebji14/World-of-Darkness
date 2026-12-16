@@ -32,6 +32,8 @@ class Settings(BaseSettings):
             oblique. Communiqué uniquement à qui présente les
             identifiants valides du MJ sur l'accès joueur.
         youtube_api_key: clé de l'API YouTube, pour la recherche de musique.
+        groq_api_key: clé de l'API Groq, pour transcrire les parties ; sans clé,
+            la partie se joue normalement mais rien n'est transcrit.
         giphy_api_key: clé de l'API GIPHY, pour la recherche de GIF du chat ;
             sans clé, la recherche est indisponible mais un lien collé s'affiche.
             Vide, l'outil Musique signale qu'il n'est pas configuré.
@@ -51,6 +53,7 @@ class Settings(BaseSettings):
     gm_access_path: str = Field(default="", pattern=r"^[A-Za-z0-9-]{0,64}$")
     youtube_api_key: SecretStr = SecretStr("")
     giphy_api_key: SecretStr = SecretStr("")
+    groq_api_key: SecretStr = SecretStr("")
 
     @field_validator("allowed_origins", mode="before")
     @classmethod

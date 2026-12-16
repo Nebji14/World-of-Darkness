@@ -29,7 +29,8 @@ def connect(ctx: TestContext) -> Iterator[Connect]:
 
 
 def _started_at(actor: Actor) -> Any:
-    return actor.request("GET", CURRENT).json()["started_at"]
+    game = actor.request("GET", CURRENT).json()["game"]
+    return None if game is None else game["started_at"]
 
 
 def _passages(ctx: TestContext) -> list[tuple[float, float | None]]:

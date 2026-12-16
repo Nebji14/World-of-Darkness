@@ -40,6 +40,7 @@ from app.core.middleware import register_middlewares
 from app.core.rate_limit import RateLimiter
 from app.core.security import SupabaseTokenVerifier
 from app.gateways.giphy import GiphyGateway
+from app.gateways.groq import GroqGateway
 from app.gateways.itunes import ItunesGateway
 from app.gateways.supabase_auth import SupabaseAuthGateway
 from app.gateways.supabase_storage import SupabaseStorageGateway
@@ -60,6 +61,7 @@ from app.repositories.portraits import PgPortraitRepository
 from app.repositories.private_threads import PgPrivateThreadRepository
 from app.repositories.resources import PgResourceRepository
 from app.repositories.sheet_items import PgSheetItemRepository
+from app.repositories.speech import PgSpeechRepository
 from app.services.account import AccountService
 from app.services.account_closure import AccountClosureService
 from app.services.account_portrait import AccountPortraitService
@@ -85,6 +87,7 @@ from app.services.players import PlayerService
 from app.services.playlists import PlaylistService
 from app.services.portraits import PortraitFiles, PortraitService
 from app.services.private_threads import PrivateThreadService
+from app.services.recording import RecordingService
 from app.services.resources import ResourceService
 from app.services.roll_costs import RollCosts
 from app.services.sheet_items import SheetItemService
@@ -132,6 +135,7 @@ def create_app(settings: Settings | None = None, container: Container | None = N
             identity = SupabaseAuthGateway(settings, http_client)
             owner_check = OwnerCheck(accounts, identity)
             chat_repository = PgChatRepository(pool)
+            game_repository = PgGameRepository(pool)
             chat_service = ChatService(chat_repository, hub)
             music_service = MusicService(hub)
             initiative_service = InitiativeService(hub)
@@ -170,7 +174,13 @@ def create_app(settings: Settings | None = None, container: Container | None = N
                 chat_service=chat_service,
                 private_thread_service=PrivateThreadService(PgPrivateThreadRepository(pool)),
                 table_service=table_service,
-                game_service=GameService(PgGameRepository(pool), table_service, hub),
+                game_service=GameService(game_repository, table_service, hub),
+                recording_service=RecordingService(
+                    game_repository,
+                    PgSpeechRepository(pool),
+                    GroqGateway(settings, http_client),
+                    table_service,
+                ),
                 hub=hub,
                 tickets=TicketStore(),
                 character_service=CharacterService(

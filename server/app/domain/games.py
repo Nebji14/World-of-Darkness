@@ -14,11 +14,17 @@ BRIEF_ABSENCE = timedelta(minutes=2)
 
 @dataclass(frozen=True, slots=True)
 class Game:
-    """Partie de la campagne ; en cours tant que ``ended_at`` vaut ``None``."""
+    """Partie de la campagne ; en cours tant que ``ended_at`` vaut ``None``.
+
+    Attributs:
+        recording_paused_at: début de la pause de l'enregistrement, ``None``
+            quand il tourne.
+    """
 
     id: UUID
     started_at: datetime
     ended_at: datetime | None = None
+    recording_paused_at: datetime | None = None
 
 
 @dataclass(frozen=True, slots=True)
