@@ -9,6 +9,8 @@
  */
 import { useEffect, useRef, useState } from "react";
 
+import { useActivityTracking } from "@/shared/session/idle";
+
 import { createRealtimeClient, type RealtimeStatus } from "./client";
 import { fetchRealtimeTicket, realtimeUrl } from "./ticket";
 
@@ -25,6 +27,8 @@ export function useDetachedRealtime(
 ): RealtimeStatus {
   const [status, setStatus] = useState<RealtimeStatus>("connecting");
   const handlerRef = useRef(onEvent);
+  // Une fenêtre détachée active maintient la table connectée.
+  useActivityTracking();
 
   useEffect(() => {
     handlerRef.current = onEvent;

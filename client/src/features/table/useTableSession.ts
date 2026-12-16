@@ -5,8 +5,8 @@
  * et déconnexion.
  *
  * La table est réservée aux comptes connectés : sans session, ou dès que la
- * session est fermée (déconnexion depuis une autre fenêtre, expiration), le
- * navigateur revient à l'écran de connexion.
+ * session est fermée (déconnexion depuis une autre fenêtre, expiration, longue
+ * inactivité), le navigateur revient à l'écran de connexion.
  */
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -19,7 +19,8 @@ import {
   type RealtimeStatus,
 } from "@/shared/realtime/client";
 import { fetchRealtimeTicket, realtimeUrl } from "@/shared/realtime/ticket";
-import { setFlashForNextPage } from "@/shared/ui/flash";
+import { useIdleLogout } from "@/shared/session/idle";
+import { type FlashKind, setFlashForNextPage } from "@/shared/ui/flash";
 import { closeAllDetached } from "@/shared/windows/detached";
 
 import { parseTableState, type TableState } from "./state";
@@ -101,7 +102,7 @@ export function useTableSession(): TableSession {
     return () => window.removeEventListener("pagehide", closeAllDetached);
   }, []);
 
-  function logOut(): void {
+  function leave(reason: FlashKind): void {
     if (account === null || loggingOut) {
       return;
     }
@@ -112,10 +113,12 @@ export function useTableSession(): TableSession {
     void logout()
       .catch(() => undefined)
       .then(() => {
-        setFlashForNextPage("loggedOut");
+        setFlashForNextPage(reason);
         router.replace(loginPathAfterLogout(account.role));
       });
   }
 
-  return { account, realtime, status, table, loggingOut, logOut };
+  useIdleLogout(() => leave("idle"));
+
+  return { account, realtime, status, table, loggingOut, logOut: () => leave("loggedOut") };
 }

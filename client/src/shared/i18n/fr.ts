@@ -60,6 +60,10 @@ export const fr = {
       title: "DÉCONNEXION RÉUSSIE",
       message: "Tu as quitté la partie et ton compte. À bientôt, chasseur.",
     },
+    idle: {
+      title: "DÉCONNEXION AUTOMATIQUE",
+      message: "Deux heures sans activité : reconnecte-toi pour revenir à la table.",
+    },
     registered: {
       title: "COMPTE CRÉÉ",
       message: "Ton compte est prêt. Connecte-toi pour rejoindre la table.",
