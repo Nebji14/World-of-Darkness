@@ -2,10 +2,11 @@
 
 from dataclasses import replace
 from datetime import datetime
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from app.domain.accounts import Role
 from app.domain.reports import (
+    GameFolder,
     Participant,
     PlayedGame,
     Report,
@@ -29,6 +30,7 @@ class FakeReportStore:
         self._accounts = accounts
         self.reports: dict[UUID, Report] = {}
         self.transcripts: dict[UUID, str] = {}
+        self.filed: dict[UUID, UUID | None] = {}
 
     async def list_games(self) -> list[PlayedGame]:
         return [
@@ -38,6 +40,7 @@ class FakeReportStore:
                 g.ended_at,
                 len(self._games.attendance.get(g.id, [])),
                 self.reports.get(g.id),
+                self.filed.get(g.id),
             )
             for g in reversed(self._games.games)
             if g.ended_at is not None
@@ -111,6 +114,40 @@ class FakeReportStore:
     def _name(self, account_id: UUID | None) -> str | None:
         account = self._accounts.accounts.get(account_id) if account_id else None
         return account.display_name if account else None
+
+
+class FakeGameFolderStore:
+    """Dossiers gardés en mémoire ; le rangement est noté dans le dépôt des résumés."""
+
+    def __init__(self, reports: FakeReportStore) -> None:
+        self._reports = reports
+        self._names: dict[UUID, str] = {}
+
+    async def list_folders(self) -> list[GameFolder]:
+        return [GameFolder(key, name) for key, name in self._names.items()]
+
+    async def create(self, name: str) -> UUID:
+        folder_id = uuid4()
+        self._names[folder_id] = name
+        return folder_id
+
+    async def rename(self, folder_id: UUID, name: str) -> bool:
+        if folder_id not in self._names:
+            return False
+        self._names[folder_id] = name
+        return True
+
+    async def delete(self, folder_id: UUID) -> bool:
+        filed = self._reports.filed
+        self._reports.filed = {g: None if f == folder_id else f for g, f in filed.items()}
+        return self._names.pop(folder_id, None) is not None
+
+    async def file_game(self, game_id: UUID, folder_id: UUID | None) -> bool:
+        known = folder_id is None or folder_id in self._names
+        if not known or await self._reports.get_game(game_id) is None:
+            return False
+        self._reports.filed[game_id] = folder_id
+        return True
 
 
 class FakeWriter:

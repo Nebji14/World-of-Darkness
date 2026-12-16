@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field, StringConstraints
 
 from app.domain.reports import (
     MAX_BODY_LENGTH,
+    MAX_FOLDER_NAME_LENGTH,
     MAX_TITLE_LENGTH,
     Participant,
     PlayedGame,
@@ -25,6 +26,7 @@ class PlayedGameResponse(BaseModel):
     started_at: datetime
     ended_at: datetime
     players: int
+    folder_id: UUID | None
     status: ReportStatus | None
     failure: ReportFailure | None
     title: str
@@ -94,6 +96,28 @@ class EditReportRequest(BaseModel):
         return WrittenReport(self.title, self.body)
 
 
+class GameFolderResponse(BaseModel):
+    """Dossier de l'historique."""
+
+    id: UUID
+    name: str
+
+
+class GameFolderRequest(BaseModel):
+    """Nom d'un dossier à créer ou à renommer."""
+
+    name: Annotated[
+        str,
+        StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_FOLDER_NAME_LENGTH),
+    ]
+
+
+class FileGameRequest(BaseModel):
+    """Dossier où ranger une partie ; ``None`` l'en sort."""
+
+    folder_id: UUID | None
+
+
 def _summary(game: PlayedGame) -> dict[str, object]:
     report = game.report
     return {
@@ -101,6 +125,7 @@ def _summary(game: PlayedGame) -> dict[str, object]:
         "started_at": game.started_at,
         "ended_at": game.ended_at,
         "players": game.players,
+        "folder_id": game.folder_id,
         "status": report.status if report else None,
         "failure": report.failure if report else None,
         "title": report.title if report else "",

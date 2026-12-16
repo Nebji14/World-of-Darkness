@@ -16,6 +16,7 @@ from app.domain.games import Game
 
 MAX_TITLE_LENGTH = 120
 MAX_BODY_LENGTH = 40_000
+MAX_FOLDER_NAME_LENGTH = 60
 GM_LABEL = "Maître du jeu"
 FORMER_PLAYER_LABEL = "Ancien joueur"
 
@@ -110,6 +111,15 @@ class PlayedGame:
     ended_at: datetime
     players: int
     report: Report | None
+    folder_id: UUID | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class GameFolder:
+    """Dossier où le MJ range des parties terminées."""
+
+    id: UUID
+    name: str
 
 
 @dataclass(frozen=True, slots=True)

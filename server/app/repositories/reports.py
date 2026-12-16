@@ -16,7 +16,8 @@ from app.domain.reports import (
 )
 
 _SELECT = """
-    select g.id, g.started_at, g.ended_at, r.status, r.failure, r.title, r.body, r.revision,
+    select g.id, g.started_at, g.ended_at, g.folder_id,
+           r.status, r.failure, r.title, r.body, r.revision,
            (select count(distinct coalesce(a.account_id, a.id))
               from game_attendance a where a.game_id = g.id) as players
     from game g
@@ -177,4 +178,6 @@ def _game(row: asyncpg.Record) -> PlayedGame:
             row["body"],
             row["revision"],
         )
-    return PlayedGame(row["id"], row["started_at"], row["ended_at"], row["players"], report)
+    return PlayedGame(
+        row["id"], row["started_at"], row["ended_at"], row["players"], report, row["folder_id"]
+    )

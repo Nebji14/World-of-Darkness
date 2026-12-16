@@ -22,6 +22,7 @@ from app.services.character_access import CharacterAccess
 from app.services.characters import CharacterService
 from app.services.chat import ChatService
 from app.services.dice import DiceService
+from app.services.game_folders import GameFolderService
 from app.services.games import GameService
 from app.services.gif_search import GifSearchService
 from app.services.google_auth import GoogleAuthService
@@ -59,7 +60,7 @@ from tests.fake_music import (
 from tests.fake_npcs import FakeNpcStore
 from tests.fake_players import FakePlayerStore
 from tests.fake_private_threads import FakePrivateThreadStore
-from tests.fake_reports import FakeReportStore, FakeWriter
+from tests.fake_reports import FakeGameFolderStore, FakeReportStore, FakeWriter
 from tests.fake_resources import FakeResourceStore
 from tests.fakes import (
     FakeAccountStore,
@@ -175,6 +176,7 @@ def ctx(settings: Settings) -> Iterator[TestContext]:
         game_service=GameService(games, table_service, hub, report_service, now),
         recording_service=RecordingService(games, speech, transcriber, table_service, now),
         report_service=report_service,
+        game_folder_service=GameFolderService(FakeGameFolderStore(reports), report_service.notify),
         hub=hub,
         tickets=TicketStore(),
         character_service=CharacterService(characters, characters, access, portrait_files),

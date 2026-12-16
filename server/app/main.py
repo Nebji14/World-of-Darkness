@@ -16,6 +16,7 @@ from app.api import (
     characters,
     chat,
     dice,
+    game_folders,
     games,
     google_auth,
     health,
@@ -55,6 +56,7 @@ from app.repositories.account_closure import PgAccountClosureRepository
 from app.repositories.accounts import PgAccountRepository
 from app.repositories.characters import PgCharacterRepository
 from app.repositories.chat import PgChatRepository
+from app.repositories.game_folders import PgGameFolderRepository
 from app.repositories.games import PgGameRepository
 from app.repositories.images import PgImageRepository
 from app.repositories.npcs import PgNpcRepository
@@ -75,6 +77,7 @@ from app.services.character_access import CharacterAccess
 from app.services.characters import CharacterService
 from app.services.chat import ChatService
 from app.services.dice import DiceService
+from app.services.game_folders import GameFolderService
 from app.services.games import GameService
 from app.services.gif_search import GifSearchService
 from app.services.google_auth import GoogleAuthService
@@ -196,6 +199,9 @@ def create_app(settings: Settings | None = None, container: Container | None = N
                     table_service,
                 ),
                 report_service=report_service,
+                game_folder_service=GameFolderService(
+                    PgGameFolderRepository(pool), report_service.notify
+                ),
                 hub=hub,
                 tickets=TicketStore(),
                 character_service=CharacterService(
@@ -266,6 +272,7 @@ def create_app(settings: Settings | None = None, container: Container | None = N
     app.include_router(dice.router)
     app.include_router(games.router)
     app.include_router(reports.router)
+    app.include_router(game_folders.router)
     app.include_router(initiative.router)
     app.include_router(characters.router)
     app.include_router(sheet_items.router)

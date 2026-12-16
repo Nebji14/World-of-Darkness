@@ -14,12 +14,14 @@ import { ApiError } from "@/shared/api/client";
 import { useDetachedRealtime } from "@/shared/realtime/useDetachedRealtime";
 
 import { fetchGameDetails, fetchPlayedGames, type GameDetails, type PlayedGame } from "./api";
+import { fetchFolders, type GameFolder } from "./folders";
 
 const REALTIME_EVENTS = ["reports.changed", "game.changed"] as const;
 
 export interface ReportsToolState {
   /** `null` tant que la liste n'est pas chargée. */
   readonly games: readonly PlayedGame[] | null;
+  readonly folders: readonly GameFolder[];
   readonly selectedId: string | null;
   /** Partie choisie ; `null` tant qu'elle n'est pas chargée. */
   readonly details: GameDetails | null;
@@ -32,6 +34,7 @@ export interface ReportsToolState {
 
 export function useReportsTool(): ReportsToolState {
   const [games, setGames] = useState<readonly PlayedGame[] | null>(null);
+  const [folders, setFolders] = useState<readonly GameFolder[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [details, setDetails] = useState<GameDetails | null>(null);
   const [errorCode, setErrorCode] = useState<string | null>(null);
@@ -66,13 +69,14 @@ export function useReportsTool(): ReportsToolState {
 
   const reload = useCallback(async (): Promise<void> => {
     try {
-      const list = await fetchPlayedGames();
+      const [list, stored] = await Promise.all([fetchPlayedGames(), fetchFolders()]);
       if (!mountedRef.current) {
         return;
       }
       const current = list.find((game) => game.id === selectedRef.current) ?? list[0] ?? null;
       selectedRef.current = current?.id ?? null;
       setGames(list);
+      setFolders(stored);
       setSelectedId(selectedRef.current);
       if (current === null) {
         setDetails(null);
@@ -121,5 +125,5 @@ export function useReportsTool(): ReportsToolState {
 
   // Le détail d'une autre partie ne s'affiche pas sous le nom de la nouvelle.
   const shown = details?.id === selectedId ? details : null;
-  return { games, selectedId, details: shown, errorCode, busy, select, run };
+  return { games, folders, selectedId, details: shown, errorCode, busy, select, run };
 }

@@ -4,6 +4,7 @@ import { ApiError } from "@/shared/api/client";
 
 import { parseGameDetails, parsePlayedGame } from "./api";
 import { pdfName } from "./download";
+import { groupGames } from "./folders";
 import { parseMarkdown } from "./markdown";
 
 const VISIT = { arrived_at: "2026-12-16T19:00:00Z", left_at: "2026-12-16T20:00:00Z" };
@@ -12,6 +13,7 @@ const VALID = {
   started_at: "2026-12-16T19:00:00Z",
   ended_at: "2026-12-16T22:00:00Z",
   players: 1,
+  folder_id: null,
   status: "failed",
   failure: "busy",
   title: "",
@@ -47,6 +49,25 @@ describe("texte d'un résumé", () => {
 
   it("garde une balise HTML comme du texte", () => {
     expect(parseMarkdown("<b>x</b>")).toEqual([{ kind: "paragraph", spans: [plain("<b>x</b>")] }]);
+  });
+});
+
+describe("rangement par dossier", () => {
+  it("montre d'abord les parties à ranger, puis tous les dossiers", () => {
+    const game = (id: string, folder_id: string | null) =>
+      parsePlayedGame({ ...VALID, id, folder_id });
+    const folders = [
+      { id: "a", name: "Chapitre 1" },
+      { id: "b", name: "Chapitre 2" },
+    ];
+
+    const groups = groupGames([game("1", "a"), game("2", null), game("3", "disparu")], folders);
+
+    expect(groups.map((g) => [g.folder?.name ?? null, g.games.map(({ id }) => id)])).toEqual([
+      [null, ["2", "3"]],
+      ["Chapitre 1", ["1"]],
+      ["Chapitre 2", []],
+    ]);
   });
 });
 

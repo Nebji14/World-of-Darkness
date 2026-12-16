@@ -21,6 +21,7 @@ from app.services.awakening import AwakeningService
 from app.services.characters import CharacterService
 from app.services.chat import ChatService
 from app.services.dice import DiceService
+from app.services.game_folders import GameFolderService
 from app.services.games import GameService
 from app.services.gif_search import GifSearchService
 from app.services.google_auth import GoogleAuthService
@@ -62,6 +63,7 @@ class Container:
     game_service: GameService
     recording_service: RecordingService
     report_service: ReportService
+    game_folder_service: GameFolderService
     hub: ConnectionHub
     tickets: TicketStore
     character_service: CharacterService

@@ -12,6 +12,7 @@ from tests.conftest import TestContext
 
 CURRENT = "/api/games/current"
 HISTORY = "/api/game-reports"
+FOLDERS = "/api/game-folders"
 AUDIO = b"RIFF\x00\x00\x00\x00WAVEfmt "
 
 
@@ -144,6 +145,7 @@ def test_a_running_game_is_not_in_the_history(ctx: TestContext) -> None:
         ("DELETE", "/{id}"),
         ("POST", "/{id}/summary"),
         ("GET", "/{id}/pdf"),
+        ("PUT", "/{id}/folder"),
     ],
 )
 def test_players_have_no_access(ctx: TestContext, method: str, path: str) -> None:
@@ -153,3 +155,34 @@ def test_players_have_no_access(ctx: TestContext, method: str, path: str) -> Non
 
     assert lea.request(method, target, **body).status_code == 403
     assert ctx.client.request(method, target, **body).status_code == 401
+
+
+def test_the_gm_files_games_in_folders(ctx: TestContext) -> None:
+    gm = game_master(ctx)
+    game_id = _play(ctx, gm, None)
+    filing = f"{HISTORY}/{game_id}/folder"
+    folder = gm.request("POST", FOLDERS, json={"name": " Chapitre 1 "}).json()
+    assert folder["name"] == "Chapitre 1"
+
+    assert gm.request("PUT", filing, json={"folder_id": folder["id"]}).status_code == 204
+    assert gm.request("GET", HISTORY).json()[0]["folder_id"] == folder["id"]
+    renamed = gm.request("PATCH", f"{FOLDERS}/{folder['id']}", json={"name": "Prologue"})
+    assert renamed.status_code == 204
+    assert gm.request("GET", FOLDERS).json() == [{"id": folder["id"], "name": "Prologue"}]
+
+    # La partie survit à son dossier.
+    assert gm.request("DELETE", f"{FOLDERS}/{folder['id']}").status_code == 204
+    assert gm.request("GET", HISTORY).json()[0]["folder_id"] is None
+    assert gm.request("PUT", filing, json={"folder_id": folder["id"]}).status_code == 404
+    assert gm.request("POST", FOLDERS, json={"name": "  "}).status_code == 422
+
+
+def test_players_have_no_access_to_folders(ctx: TestContext) -> None:
+    game_master(ctx)
+    lea, path = player(ctx, "lea.vale"), f"{FOLDERS}/{uuid4()}"
+    name = {"name": "Chapitre"}
+
+    assert lea.request("GET", FOLDERS).status_code == 403
+    assert lea.request("POST", FOLDERS, json=name).status_code == 403
+    assert lea.request("PATCH", path, json=name).status_code == 403
+    assert lea.request("DELETE", path).status_code == 403

@@ -18,7 +18,9 @@ import {
   saveReport,
 } from "../api";
 import { downloadFile, pdfName } from "../download";
+import { fileGame, type GameFolder } from "../folders";
 import { Attendance } from "./Attendance";
+import { FolderSelect } from "./FolderSelect";
 import { ReportBody } from "./ReportBody";
 import { ReportButton } from "./ReportButton";
 import { ReportEditor } from "./ReportEditor";
@@ -28,13 +30,14 @@ const PANEL =
 
 interface ReportPanelProps {
   readonly game: GameDetails;
+  readonly folders: readonly GameFolder[];
   readonly busy: boolean;
   readonly run: (action: () => Promise<void>) => Promise<boolean>;
 }
 
 type Question = "rewrite" | "delete" | null;
 
-export function ReportPanel({ game, busy, run }: ReportPanelProps) {
+export function ReportPanel({ game, folders, busy, run }: ReportPanelProps) {
   const text = labels.reports;
   const [editing, setEditing] = useState(false);
   const [question, setQuestion] = useState<Question>(null);
@@ -115,6 +118,12 @@ export function ReportPanel({ game, busy, run }: ReportPanelProps) {
             {text.remove}
           </ReportButton>
         </div>
+        <FolderSelect
+          folders={folders}
+          value={game.folderId}
+          disabled={busy}
+          onChange={(folderId) => void run(() => fileGame(game.id, folderId))}
+        />
       </header>
       <Attendance participants={game.participants} />
       {notice !== null && (

@@ -2,12 +2,14 @@
 
 /**
  * Bouton du MJ qui démarre ou arrête la partie. L'arrêt demande confirmation :
- * une partie terminée ne se rouvre pas.
+ * une partie terminée ne se rouvre pas. Le MJ est ensuite invité à ouvrir
+ * l'historique, où le résumé l'attend.
  */
 import { useState } from "react";
 
 import { labels } from "@/shared/i18n";
 import { ConfirmDialog } from "@/shared/ui/ConfirmDialog";
+import { openReportsTool } from "@/shared/windows/detached";
 
 import { endGame, type CurrentGame, startGame } from "../api";
 
@@ -21,6 +23,7 @@ export function GameControl({ game, className }: GameControlProps) {
   const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [ended, setEnded] = useState(false);
 
   if (game === undefined) {
     return null;
@@ -38,6 +41,11 @@ export function GameControl({ game, className }: GameControlProps) {
     } finally {
       setPending(false);
     }
+  }
+
+  async function end(): Promise<void> {
+    await endGame();
+    setEnded(true);
   }
 
   const running = game !== null;
@@ -69,8 +77,20 @@ export function GameControl({ game, className }: GameControlProps) {
         question={text.endQuestion}
         confirmLabel={text.endConfirm}
         cancelLabel={text.endCancel}
-        onConfirm={() => void run(endGame)}
+        onConfirm={() => void run(end)}
         onCancel={() => setConfirming(false)}
+      />
+      <ConfirmDialog
+        open={ended}
+        title={text.endedTitle}
+        question={text.endedMessage}
+        confirmLabel={text.endedOpen}
+        cancelLabel={text.endedLater}
+        onConfirm={() => {
+          setEnded(false);
+          openReportsTool();
+        }}
+        onCancel={() => setEnded(false)}
       />
     </div>
   );

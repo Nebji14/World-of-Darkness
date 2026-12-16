@@ -135,7 +135,7 @@ class ReportService:
         try:
             await self._reports.begin(game_id)
             self._start(game_id, self._last_clips_seconds)
-            await self._notify()
+            await self.notify()
         except Exception:
             logger.exception("Résumé non lancé à l'arrêt de la partie")
 
@@ -178,7 +178,7 @@ class ReportService:
             return
         await self._reports.begin(game_id)
         self._start(game_id, 0)
-        await self._notify()
+        await self.notify()
 
     async def edit(self, game_id: UUID, text: WrittenReport, revision: int) -> None:
         """Enregistre la correction du MJ.
@@ -194,7 +194,7 @@ class ReportService:
             raise _not_found()
         if not await self._reports.edit(game_id, text, revision, self._now()):
             raise AppError(ErrorCode.EDIT_CONFLICT, "Le résumé a changé.", status_code=409)
-        await self._notify()
+        await self.notify()
 
     async def delete(self, game_id: UUID) -> None:
         """Supprime définitivement une partie terminée.
@@ -207,7 +207,7 @@ class ReportService:
         task = self._tasks.get(game_id)
         if task is not None:
             task.cancel()
-        await self._notify()
+        await self.notify()
 
     async def pdf(self, game_id: UUID) -> bytes:
         """Met en page le résumé.
@@ -238,7 +238,7 @@ class ReportService:
             if not isinstance(exc, WritingError):
                 logger.exception("Résumé interrompu")
             await self._reports.fail(game_id, ReportFailure.UNAVAILABLE)
-        await self._notify()
+        await self.notify()
 
     async def _write_now(self, game_id: UUID) -> None:
         game = await self._reports.get_game(game_id)
@@ -263,7 +263,8 @@ class ReportService:
                 await asyncio.sleep(seconds)
         return await self._writer.write(document)
 
-    async def _notify(self) -> None:
+    async def notify(self) -> None:
+        """Signale au MJ que l'historique a changé."""
         gm = await self._accounts.get_gm()
         if gm is not None:
             await self._broadcaster.reports_changed({gm.id})

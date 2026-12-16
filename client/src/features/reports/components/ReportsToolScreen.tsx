@@ -16,7 +16,7 @@ import { ReportPanel } from "./ReportPanel";
 const MESSAGE = "text-ink-muted flex flex-1 items-center justify-center p-8 text-xl italic";
 
 export function ReportsToolScreen() {
-  const { games, selectedId, details, errorCode, busy, select, run } = useReportsTool();
+  const { games, folders, selectedId, details, errorCode, busy, select, run } = useReportsTool();
   const text = labels.reports;
 
   useEffect(() => {
@@ -38,11 +38,18 @@ export function ReportsToolScreen() {
         <main className={MESSAGE}>{text.loading}</main>
       ) : (
         <main className="grid min-h-0 flex-1 grid-cols-[340px_minmax(0,1fr)] gap-6 p-8">
-          <GameList games={games} selectedId={selectedId} onSelect={select} />
+          <GameList
+            games={games}
+            folders={folders}
+            selectedId={selectedId}
+            busy={busy}
+            onSelect={select}
+            run={run}
+          />
           {details === null ? (
             <p className={MESSAGE}>{selectedId === null ? text.selectHint : text.loading}</p>
           ) : (
-            <ReportPanel key={details.id} game={details} busy={busy} run={run} />
+            <ReportPanel key={details.id} game={details} folders={folders} busy={busy} run={run} />
           )}
         </main>
       )}

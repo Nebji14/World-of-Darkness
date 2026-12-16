@@ -13,6 +13,8 @@ export interface PlayedGame {
   readonly startedAt: Date;
   readonly endedAt: Date;
   readonly players: number;
+  /** Dossier où la partie est rangée. */
+  readonly folderId: string | null;
   /** `null` si aucun résumé n'a été demandé. */
   readonly status: ReportStatus | null;
   readonly failure: ReportFailure | null;
@@ -78,6 +80,7 @@ export function parsePlayedGame(data: unknown): PlayedGame {
     startedAt: toDate(data.started_at),
     endedAt: toDate(data.ended_at),
     players: data.players,
+    folderId: optionalText(data.folder_id),
     status: oneOf(STATUSES, data.status),
     failure: oneOf(FAILURES, data.failure),
     title: data.title,

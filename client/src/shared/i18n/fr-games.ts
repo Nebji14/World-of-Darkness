@@ -11,5 +11,10 @@ export const frGames = {
       "La partie se termine pour toute la table. Son heure de fin et la présence des joueurs sont enregistrées.",
     endConfirm: "ARRÊTER",
     endCancel: "CONTINUER",
+    endedTitle: "PARTIE TERMINÉE",
+    endedMessage:
+      "Les micros sont éteints. Le résumé se rédige et sera gardé dans l'outil Parties : tu pourras le corriger, le ranger et le télécharger en PDF.",
+    endedOpen: "OUVRIR LES PARTIES",
+    endedLater: "PLUS TARD",
   },
 } as const;
