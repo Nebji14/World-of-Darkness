@@ -50,8 +50,11 @@ export function useActivityTracking(): void {
  * Appelle `onIdle` une fois le délai d'inactivité dépassé, toutes fenêtres
  * confondues. Le contrôle a aussi lieu au retour sur l'onglet, dont les
  * minuteries ont pu être suspendues.
+ *
+ * @param suspended - aucune déconnexion tant qu'il vaut `true` ; le délai
+ *   repart ensuite de zéro.
  */
-export function useIdleLogout(onIdle: () => void): void {
+export function useIdleLogout(onIdle: () => void, suspended = false): void {
   const onIdleRef = useRef(onIdle);
   useEffect(() => {
     onIdleRef.current = onIdle;
@@ -61,9 +64,14 @@ export function useIdleLogout(onIdle: () => void): void {
 
   useEffect(() => {
     function check(): void {
-      if (isIdle()) {
+      if (suspended) {
+        noteActivity();
+      } else if (isIdle()) {
         onIdleRef.current();
       }
+    }
+    if (suspended) {
+      noteActivity();
     }
     const timer = window.setInterval(check, CHECK_INTERVAL_MS);
     document.addEventListener("visibilitychange", check);
@@ -71,5 +79,5 @@ export function useIdleLogout(onIdle: () => void): void {
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", check);
     };
-  }, []);
+  }, [suspended]);
 }

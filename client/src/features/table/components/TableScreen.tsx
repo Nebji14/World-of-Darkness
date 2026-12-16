@@ -14,7 +14,6 @@ import { useChatSync } from "@/features/chat/useChatSync";
 import { DiceOverlay } from "@/features/dice/components/DiceOverlay";
 import { GmDice } from "@/features/dice/components/GmDice";
 import { useDiceSync } from "@/features/dice/useDiceSync";
-import { useCurrentGame } from "@/features/games/useCurrentGame";
 import { TableImages } from "@/features/images/components/TableImages";
 import { WillpowerOffer } from "@/features/dice/components/WillpowerOffer";
 import { InitiativeBoardView } from "@/features/initiative/components/InitiativeBoard";
@@ -42,8 +41,7 @@ export function TableScreen() {
   );
   useDiceSync(session.realtime);
   const initiative = useInitiative(session.realtime, session.status);
-  const game = useCurrentGame(session.realtime, session.status);
-  const { account, table } = session;
+  const { account, table, game } = session;
 
   if (account === null) {
     return (

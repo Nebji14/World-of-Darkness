@@ -53,6 +53,22 @@ describe("useIdleLogout", () => {
     sheet.unmount();
   });
 
+  it("ne déconnecte pas pendant une suspension, puis repart de zéro", () => {
+    const onIdle = vi.fn();
+    const { rerender, unmount } = renderHook(({ suspended }) => useIdleLogout(onIdle, suspended), {
+      initialProps: { suspended: true },
+    });
+
+    wait(2 * IDLE_LIMIT_MS);
+    rerender({ suspended: false });
+    wait(IDLE_LIMIT_MS - MINUTE);
+    expect(onIdle).not.toHaveBeenCalled();
+
+    wait(MINUTE);
+    expect(onIdle).toHaveBeenCalled();
+    unmount();
+  });
+
   it("n'annule pas la déconnexion au premier geste après une longue veille", () => {
     const onIdle = vi.fn();
     const { unmount } = renderHook(() => useIdleLogout(onIdle));
