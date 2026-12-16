@@ -196,3 +196,18 @@ def test_scene_reports_storage_outage_generically(ctx: TestContext) -> None:
 
     assert response.status_code == 503
     assert error_code(response) == "service_unavailable"
+
+
+def test_an_image_of_the_pile_can_be_shown_again(ctx: TestContext) -> None:
+    gm = game_master(ctx)
+    lea = player(ctx, "lea.vale")
+    image_id = uploaded(gm)["id"]
+    show = f"/api/table/images/{image_id}/show"
+
+    gm.request("POST", show)
+    gm.request("POST", "/api/table/images/put-down")
+    assert gm.request("POST", show).status_code == 204
+    assert scene(lea)["shown"]["id"] == image_id
+
+    gm.request("POST", "/api/table/images/put-down")
+    assert [i["id"] for i in scene(lea)["pile"]] == [image_id]

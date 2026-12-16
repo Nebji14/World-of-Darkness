@@ -5,8 +5,9 @@
  *
  * Tout à gauche du tapis, pour ne pas gêner les dés : miniatures à bord blanc
  * posées en éventail, la dernière au-dessus, avec un compteur. Un clic ouvre la
- * galerie de toutes les images posées ; le MJ peut y retirer une image. Chacun
- * peut y regarder une image en grand, sur son écran seulement.
+ * galerie de toutes les images posées ; le MJ peut y réafficher une
+ * image à tous ou la retirer. Chacun peut y regarder une image en grand, sur
+ * son écran seulement.
  */
 import { useEffect, useRef, useState } from "react";
 
@@ -19,15 +20,19 @@ import { TableImageViewer } from "./TableImageViewer";
 /** Rotation des trois miniatures visibles, de la plus ancienne à la plus récente. */
 const FAN = ["-rotate-[10deg]", "rotate-[7deg]", "-rotate-2"] as const;
 
+const GM_ACTION =
+  "font-display cursor-pointer text-[10px] font-bold tracking-[2px] hover:brightness-125";
+
 interface TableImagePileProps {
   readonly pile: readonly LibraryImage[];
   readonly isGm: boolean;
   /** Le MJ montre une image à tous : elle passe devant la galerie. */
   readonly paused: boolean;
+  readonly onShow: (imageId: string) => void;
   readonly onRemove: (imageId: string) => void;
 }
 
-export function TableImagePile({ pile, isGm, paused, onRemove }: TableImagePileProps) {
+export function TableImagePile({ pile, isGm, paused, onShow, onRemove }: TableImagePileProps) {
   const text = labels.tableImages;
   const [open, setOpen] = useState(false);
   const [viewedId, setViewedId] = useState<string | null>(null);
@@ -114,16 +119,29 @@ export function TableImagePile({ pile, isGm, paused, onRemove }: TableImagePileP
                   {text.view}
                 </span>
               </button>
-              <div className="flex items-center justify-between gap-3">
+              <div className="flex flex-col gap-1.5">
                 <span className="text-ink-bright truncate text-lg font-semibold">{image.name}</span>
                 {isGm && (
-                  <button
-                    type="button"
-                    onClick={() => onRemove(image.id)}
-                    className="font-display text-danger shrink-0 cursor-pointer text-[10px] font-bold tracking-[2px] hover:brightness-125"
-                  >
-                    {text.removeFromTable}
-                  </button>
+                  <div className="flex justify-between gap-4">
+                    <button
+                      type="button"
+                      aria-label={fill(text.showAgainLabel, { name: image.name })}
+                      onClick={() => {
+                        setOpen(false);
+                        onShow(image.id);
+                      }}
+                      className={`${GM_ACTION} text-copper-light`}
+                    >
+                      {text.showAgain}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onRemove(image.id)}
+                      className={`${GM_ACTION} text-danger`}
+                    >
+                      {text.removeFromTable}
+                    </button>
+                  </div>
                 )}
               </div>
             </li>

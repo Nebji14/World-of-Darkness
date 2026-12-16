@@ -43,6 +43,8 @@ export const frImages = {
     onTableHint: "La pile posée sur la table, visible par tous. La plus récente en haut.",
     onTableEmpty: "Aucune image sur la table.",
     removeFromTable: "RETIRER DE LA TABLE",
+    showAgain: "RÉAFFICHER À TOUS",
+    showAgainLabel: "Réafficher {name} à tous",
     shownNow: "AFFICHÉE EN GRAND",
     putDown: "REPOSER L'IMAGE",
     onTableReminder:
@@ -57,6 +59,8 @@ export const frImages = {
     galleryClose: "FERMER",
     galleryEmpty: "Aucune image sur la table.",
     removeFromTable: "RETIRER DE LA TABLE",
+    showAgain: "RÉAFFICHER À TOUS",
+    showAgainLabel: "Réafficher {name} à tous",
     view: "VOIR EN GRAND",
     viewLabel: "Voir {name} en grand",
     viewerClose: "RÉDUIRE",

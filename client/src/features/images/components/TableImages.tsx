@@ -2,11 +2,11 @@
 
 /**
  * Images du MJ sur la table de jeu : pile à gauche du tapis et image affichée
- * en grand. Les actions du MJ (reposer, retirer) sont revérifiées par le serveur.
+ * en grand. Les actions du MJ (réafficher, reposer, retirer) sont revérifiées par le serveur.
  */
 import type { RealtimeClient } from "@/shared/realtime/client";
 
-import { putDownImage, removeFromTable } from "../api";
+import { putDownImage, removeFromTable, showImage } from "../api";
 import { useTableImages } from "../useTableImages";
 import { ShownImageOverlay } from "./ShownImageOverlay";
 import { TableImagePile } from "./TableImagePile";
@@ -31,6 +31,7 @@ export function TableImages({ realtime, isGm, gmName }: TableImagesProps) {
         pile={scene.pile}
         isGm={isGm}
         paused={scene.shown !== null}
+        onShow={(imageId) => void showImage(imageId).catch(report)}
         onRemove={(imageId) => void removeFromTable(imageId).catch(report)}
       />
       {scene.shown !== null && (
