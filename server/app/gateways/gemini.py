@@ -14,9 +14,9 @@ from app.domain.reports import MAX_BODY_LENGTH, MAX_TITLE_LENGTH, WrittenReport
 logger = logging.getLogger(__name__)
 
 _URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-# Du plus capable au plus disponible : l'offre gratuite est souvent saturée sur
-# les modèles récents, et chaque modèle a sa propre limite.
-_MODELS = ("gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite")
+# Le plus rapide d'abord : il répond en quelques secondes, quand les modèles plus
+# récents, souvent saturés, font attendre plusieurs minutes. Chacun a sa propre limite.
+_MODELS = ("gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.8-flash")
 _TIMEOUT_SECONDS = 180.0
 # Le raisonnement du modèle est compté dans cette limite.
 _MAX_OUTPUT_TOKENS = 32_768
