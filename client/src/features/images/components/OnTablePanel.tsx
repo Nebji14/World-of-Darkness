@@ -1,7 +1,7 @@
 /**
  * Panneau « Sur la table » de l'outil Images : l'image affichée en grand, avec
  * « Reposer l'image », puis la pile, la plus récente en haut, chaque image
- * pouvant être retirée de la table.
+ * pouvant être réaffichée à tous ou retirée de la table.
  */
 import type { ReactNode } from "react";
 
@@ -15,6 +15,7 @@ const LINK = "font-display cursor-pointer text-[9px] font-bold tracking-[2px] ho
 interface OnTablePanelProps {
   readonly scene: TableScene;
   readonly onPutDown: () => void;
+  readonly onShow: (imageId: string) => void;
   readonly onRemove: (imageId: string) => void;
 }
 
@@ -34,8 +35,9 @@ function Row({ image, children }: { readonly image: LibraryImage; readonly child
   );
 }
 
-export function OnTablePanel({ scene, onPutDown, onRemove }: OnTablePanelProps) {
+export function OnTablePanel({ scene, onPutDown, onShow, onRemove }: OnTablePanelProps) {
   const text = labels.imagesTool;
+  const posed = scene.pile.filter((image) => image.id !== scene.shown?.id);
 
   return (
     <section
@@ -57,8 +59,16 @@ export function OnTablePanel({ scene, onPutDown, onRemove }: OnTablePanelProps) 
             </button>
           </Row>
         )}
-        {scene.pile.map((image) => (
+        {posed.map((image) => (
           <Row key={image.id} image={image}>
+            <button
+              type="button"
+              aria-label={fill(text.showAgainLabel, { name: image.name })}
+              onClick={() => onShow(image.id)}
+              className={`${LINK} text-copper-light block`}
+            >
+              {text.showAgain}
+            </button>
             <button
               type="button"
               onClick={() => onRemove(image.id)}

@@ -9,7 +9,7 @@ import { useEffect, useState } from "react";
 import { errorLabel, labels } from "@/shared/i18n";
 import { DetachedTitleBar } from "@/shared/ui/DetachedTitleBar";
 
-import { putDownImage, removeFromTable } from "../api";
+import { putDownImage, removeFromTable, showImage } from "../api";
 import { useImageLibrary } from "../useImageLibrary";
 import { LibraryPanel } from "./LibraryPanel";
 import { OnTablePanel } from "./OnTablePanel";
@@ -55,6 +55,7 @@ export function ImagesToolScreen() {
           <OnTablePanel
             scene={scene}
             onPutDown={() => void act(putDownImage)}
+            onShow={(imageId) => void act(() => showImage(imageId))}
             onRemove={(imageId) => void act(() => removeFromTable(imageId))}
           />
         </main>
