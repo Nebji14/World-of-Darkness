@@ -13,9 +13,11 @@ from app.domain.reports import MAX_BODY_LENGTH, MAX_TITLE_LENGTH, WrittenReport
 
 logger = logging.getLogger(__name__)
 
-_MODEL = "gemini-4-hydrogen"
-_URL = f"https://generativelanguage.googleapis.com/v1beta/models/{_MODEL}:generateContent"
-_TIMEOUT_SECONDS = 300.0
+_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+# Du plus capable au plus disponible : l'offre gratuite est souvent saturée sur
+# les modèles récents, et chaque modèle a sa propre limite.
+_MODELS = ("gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite")
+_TIMEOUT_SECONDS = 180.0
 # Le raisonnement du modèle est compté dans cette limite.
 _MAX_OUTPUT_TOKENS = 32_768
 
@@ -82,16 +84,27 @@ class GeminiGateway:
         self._client = client
 
     async def write(self, transcript: str) -> WrittenReport:
-        """Résume la transcription d'une partie.
+        """Résume la transcription d'une partie, avec le premier modèle qui répond.
 
         Raises:
-            WritingError: si la rédaction échoue ; la classe précise la cause.
+            WritingError: si aucun modèle n'aboutit ; la classe précise la cause.
         """
         if not self._key:
             raise WritingNotConfiguredError
+        failure = WritingError()
+        for model in _MODELS:
+            try:
+                return await self._write_with(model, transcript)
+            except WritingNotConfiguredError:
+                raise
+            except WritingError as exc:
+                failure = exc
+        raise failure
+
+    async def _write_with(self, model: str, transcript: str) -> WrittenReport:
         try:
             response = await self._client.post(
-                _URL,
+                _URL.format(model=model),
                 headers={"x-goog-api-key": self._key},
                 json={
                     "systemInstruction": {"parts": [{"text": _INSTRUCTIONS}]},
@@ -106,7 +119,9 @@ class GeminiGateway:
                 timeout=_TIMEOUT_SECONDS,
             )
         except httpx.HTTPError as exc:
-            logger.error("Service de résumé injoignable", extra={"error": type(exc).__name__})
+            logger.warning(
+                "Modèle de résumé injoignable", extra={"model": model, "error": type(exc).__name__}
+            )
             raise WritingError from None
         if not response.is_success:
             raise _failure(response)

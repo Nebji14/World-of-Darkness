@@ -66,6 +66,26 @@ def test_refusals(settings: Settings, response: httpx.Response, error: type[Exce
     assert raised.type is error
 
 
+def test_a_busy_model_is_replaced_by_the_next_one(settings: Settings) -> None:
+    configured = settings.model_copy(update={"gemini_api_key": SecretStr("cle")})
+    asked: list[str] = []
+
+    async def handler(request: httpx.Request) -> httpx.Response:
+        asked.append(request.url.path)
+        if len(asked) == 1:
+            raise httpx.ReadTimeout("", request=request)
+        if len(asked) == 2:
+            return httpx.Response(503)
+        return _answer('{"title": "La crypte", "body": "Texte"}')
+
+    async def run() -> WrittenReport:
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+            return await GeminiGateway(configured, client).write("Paroles")
+
+    assert asyncio.run(run()) == WrittenReport("La crypte", "Texte")
+    assert len(set(asked)) == 3
+
+
 def test_missing_key(settings: Settings) -> None:
     with pytest.raises(WritingNotConfiguredError):
         write(settings, httpx.Response(200), key="")
