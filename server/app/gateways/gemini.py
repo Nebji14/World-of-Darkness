@@ -17,7 +17,7 @@ _URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generate
 # Le plus rapide d'abord : il répond en quelques secondes, quand les modèles plus
 # récents, souvent saturés, font attendre plusieurs minutes. Chacun a sa propre limite.
 _MODELS = ("gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.8-flash")
-_TIMEOUT_SECONDS = 180.0
+_TIMEOUT_SECONDS = 120.0
 # Le raisonnement du modèle est compté dans cette limite.
 _MAX_OUTPUT_TOKENS = 32_768
 
