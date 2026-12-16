@@ -24,20 +24,15 @@ class InitiativeSelectRequest(BaseModel):
 
 
 class InitiativeResponse(BaseModel):
-    """Encart d'initiative : affiché à tous, ou liste en cours pour le MJ.
+    """Encart d'initiative ; ``active_id`` désigne le personnage dont c'est le tour."""
 
-    ``active_id`` désigne le personnage dont c'est le tour.
-    """
-
-    shown: bool
     entries: list[InitiativeEntryResponse]
     active_id: UUID | None
 
     @classmethod
     def from_view(cls, view: InitiativeView) -> "InitiativeResponse":
-        """Projette la vue d'un participant."""
+        """Projette l'encart de la table."""
         return cls(
-            shown=view.shown,
             entries=[
                 InitiativeEntryResponse(
                     character_id=entry.character_id,

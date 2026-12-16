@@ -97,9 +97,17 @@ function createChatStore(target: Target): ChatStore {
         const oldestLoaded = page.messages[0]?.position ?? 0;
         // Trop de messages manqués pour raccorder les deux listes : on repart de la page récente.
         const disjoint = state.messages.length > 0 && page.hasMore && oldestLoaded > newestKnown;
-        return disjoint || state.messages.length === 0
-          ? { messages: [...page.messages], hasMore: page.hasMore }
-          : { messages: merge(state.messages, page.messages) };
+        if (disjoint || state.messages.length === 0) {
+          return { messages: [...page.messages], hasMore: page.hasMore };
+        }
+        // Un message reçu avant l'ouverture du fil ne dit rien de ce qui le précède :
+        // c'est la page la plus ancienne qui sait s'il en reste.
+        const oldestKnown = state.messages[0]?.position ?? 0;
+        const reachesBack = page.messages.length > 0 && oldestLoaded <= oldestKnown;
+        return {
+          messages: merge(state.messages, page.messages),
+          hasMore: reachesBack ? page.hasMore : state.hasMore,
+        };
       });
     },
 

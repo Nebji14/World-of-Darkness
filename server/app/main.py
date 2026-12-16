@@ -55,6 +55,7 @@ from app.repositories.npcs import PgNpcRepository
 from app.repositories.players import PgPlayerRepository
 from app.repositories.playlists import PgPlaylistRepository
 from app.repositories.portraits import PgPortraitRepository
+from app.repositories.private_threads import PgPrivateThreadRepository
 from app.repositories.resources import PgResourceRepository
 from app.repositories.sheet_items import PgSheetItemRepository
 from app.services.account import AccountService
@@ -80,6 +81,7 @@ from app.services.owner_check import OwnerCheck
 from app.services.players import PlayerService
 from app.services.playlists import PlaylistService
 from app.services.portraits import PortraitFiles, PortraitService
+from app.services.private_threads import PrivateThreadService
 from app.services.resources import ResourceService
 from app.services.roll_costs import RollCosts
 from app.services.sheet_items import SheetItemService
@@ -163,6 +165,7 @@ def create_app(settings: Settings | None = None, container: Container | None = N
                 token_verifier=SupabaseTokenVerifier(settings.supabase_url),
                 rate_limiter=RateLimiter(),
                 chat_service=chat_service,
+                private_thread_service=PrivateThreadService(PgPrivateThreadRepository(pool)),
                 table_service=table_service,
                 hub=hub,
                 tickets=TicketStore(),

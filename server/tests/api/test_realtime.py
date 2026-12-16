@@ -131,12 +131,13 @@ def test_arrivals_and_departures_are_broadcast(ctx: TestContext, connect: Connec
 
 
 def test_gm_name_is_known_while_gm_is_offline(ctx: TestContext, connect: Connect) -> None:
-    game_master(ctx)
+    gm = game_master(ctx)
     lea = player(ctx, "lea.vale")
 
     socket = connect(lea)
 
     assert _next(socket, "table.state")["gm"] == {
+        "account_id": str(gm.account_id),
         "display_name": "conteur",
         "online": False,
         "portrait": None,

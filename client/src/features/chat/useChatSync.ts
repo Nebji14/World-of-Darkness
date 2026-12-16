@@ -6,39 +6,57 @@
  * - Chaque événement `chat.message` met à jour le message concerné, dans son
  *   fil : création, modification ou suppression. Un message nouveau d'un
  *   autre participant allume le voyant de son fil ; celui du MJ dans sa
- *   rubrique fait aussi sonner le chat des joueurs. Un message privé reçu
- *   ouvre l'onglet de son auteur.
+ *   rubrique fait aussi sonner le chat des joueurs. Un message privé place
+ *   l'échange en tête du menu « Privé ».
  * - Un participant qui change de nom affiché est renommé sur ses messages.
  * - Le nom d'un compte supprimé disparaît de ses messages.
- * - À chaque (re)connexion, les messages récents et les épingles sont rechargés
- *   pour rattraper ce qui a été manqué, puis les envois en attente repartent.
+ * - À chaque (re)connexion, les messages récents, les échanges privés et les
+ *   épingles sont rechargés pour rattraper ce qui a été manqué, puis les envois en attente repartent.
  */
 import { useEffect } from "react";
 
 import { unlockAudioOnGesture } from "@/shared/audio/context";
+import { labels } from "@/shared/i18n";
 import type { RealtimeClient, RealtimeStatus } from "@/shared/realtime/client";
 
 import { useChatAlerts } from "./alerts";
 import { type ChatMessage, parseMessage, parseRemovedAccount, parseRenamedAccount } from "./api";
 import { type ConversationKey, conversationOf, peerOf } from "./conversation";
 import { usePinsStore } from "./pinsStore";
-import { usePrivateTabs } from "./privateTabs";
+import { usePrivateThreads } from "./privateThreads";
 import { chatStoreOf, knownConversations } from "./store";
 
 const PENDING_RETRY_MS = 5000;
+
+/**
+ * Tient à jour l'échange privé d'un message reçu.
+ *
+ * @returns `false` si le message n'est pas plus récent que l'échange connu :
+ * c'est alors la modification d'un ancien message, pas une nouveauté.
+ */
+function noteThread(message: ChatMessage, peerId: string): boolean {
+  const { threads, note } = usePrivateThreads.getState();
+  const known = threads.find((thread) => thread.peer.id === peerId);
+  const fromPeer = message.author.id === peerId;
+  const peer = known?.peer ?? {
+    id: peerId,
+    name: fromPeer ? message.author.displayName : labels.chat.privateFormer,
+    isGm: fromPeer && message.author.role === "gm",
+  };
+  note({ peer, lastPosition: message.position });
+  return known === undefined || message.position > known.lastPosition;
+}
 
 /** Range un message reçu et signale sa nouveauté au lecteur. */
 function receive(message: ChatMessage, viewerId: string, viewerIsGm: boolean): void {
   const key = conversationOf(message, viewerId);
   const store = chatStoreOf(key).getState();
-  const isNew = !store.messages.some((known) => known.id === message.id);
+  const isUnknown = !store.messages.some((known) => known.id === message.id);
   store.upsert(message);
   usePinsStore.getState().noteMessage(message);
+  const peer = peerOf(key);
+  const isNew = peer === null ? isUnknown : noteThread(message, peer);
   if (isNew && message.deletedBy === null && message.author.id !== viewerId) {
-    const peer = peerOf(key);
-    if (peer !== null) {
-      usePrivateTabs.getState().open(peer);
-    }
     const ring = message.channel === "gm" && !viewerIsGm;
     useChatAlerts.getState().noteIncoming(key, ring);
   }
@@ -78,6 +96,7 @@ export function useChatSync(
       const removedId = parseRemovedAccount(data);
       if (removedId !== null) {
         forEachChannel((channel) => chatStoreOf(channel).getState().forgetAuthor(removedId));
+        usePrivateThreads.getState().forget(removedId);
       }
     });
     return () => {
@@ -86,7 +105,7 @@ export function useChatSync(
       unsubscribeRemoval();
       forEachChannel((channel) => chatStoreOf(channel).getState().reset());
       usePinsStore.getState().reset();
-      usePrivateTabs.getState().reset();
+      usePrivateThreads.getState().reset();
       useChatAlerts.getState().reset();
     };
   }, [realtime, viewerId, viewerIsGm]);
@@ -105,6 +124,10 @@ export function useChatSync(
       .getState()
       .load()
       .catch(() => undefined);
+    usePrivateThreads
+      .getState()
+      .load()
+      .catch((error: unknown) => console.warn("Échanges privés non relus", error));
   }, [status]);
 
   useEffect(() => {

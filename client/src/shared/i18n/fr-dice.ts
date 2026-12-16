@@ -47,11 +47,7 @@ export const frDice = {
     open: "Dés du MJ",
     initiativeBoard: {
       title: "ORDRE D'INITIATIVE",
-      pendingTitle: "INITIATIVE",
-      pendingCount: "{count} jet(s) reçu(s)",
-      show: "AFFICHER À TOUS",
       closeHint: "Ferme l'encart pour tous et efface les jets",
-      empty: "En attente des jets d'initiative…",
       npc: "PNJ",
       move: "Glisser pour déplacer",
       minimize: "Réduire",

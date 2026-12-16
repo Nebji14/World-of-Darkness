@@ -10,7 +10,7 @@ import type { RealtimeClient, RealtimeStatus } from "@/shared/realtime/client";
 
 import { fetchInitiative, type InitiativeBoard } from "./api";
 
-const EMPTY: InitiativeBoard = { shown: false, entries: [], activeId: null };
+const EMPTY: InitiativeBoard = { entries: [], activeId: null };
 
 export function useInitiative(
   realtime: RealtimeClient | null,

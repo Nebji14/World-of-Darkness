@@ -3,12 +3,10 @@
 /**
  * Encart d'initiative, en haut au centre de la table.
  *
- * - Affiché : toute la table voit l'ordre du tour, chaque ligne arrivant à son
- *   tour ; celui dont c'est le tour est mis en surbrillance. Le MJ passe la
- *   main au suivant, ou la donne d'un clic sur une ligne, et ferme l'encart
- *   pour tous ; un joueur le masque pour lui seul, jusqu'au prochain ordre affiché.
- * - Avant l'affichage : le MJ seul voit les jets reçus se ranger, puis les
- *   montre à tous d'un clic quand chacun a lancé.
+ * Il s'ouvre chez tous dès le premier jet d'initiative, et la liste se range au
+ * fil des suivants ; celui dont c'est le tour est mis en surbrillance. Le MJ
+ * passe la main au suivant, ou la donne d'un clic sur une ligne, et ferme
+ * l'encart pour tous ; un joueur le masque pour lui seul, jusqu'au prochain jet.
  *
  * Chacun déplace l'encart par sa barre de titre et peut le réduire à cette
  * seule barre, qui annonce alors qui agit.
@@ -23,7 +21,6 @@ import {
   type InitiativeBoard,
   nextInitiativeTurn,
   selectInitiativeTurn,
-  showInitiative,
 } from "../api";
 import { InitiativeRow } from "./InitiativeRow";
 
@@ -37,23 +34,17 @@ interface InitiativeBoardProps {
   readonly isGm: boolean;
 }
 
-/** Empreinte de l'ordre affiché : un nouvel ordre fait réapparaître l'encart masqué. */
+/** Empreinte de l'ordre affiché : un nouveau jet fait réapparaître l'encart masqué. */
 function signature(board: InitiativeBoard): string {
   return board.entries.map((entry) => `${entry.characterId}:${entry.total}`).join("|");
 }
 
 export function InitiativeBoardView({ board, isGm }: InitiativeBoardProps) {
   const [hidden, setHidden] = useState<string | null>(null);
-  if (board.entries.length === 0 && !board.shown) {
+  if (board.entries.length === 0 || (!isGm && hidden === signature(board))) {
     return null;
   }
-  if (board.shown) {
-    if (!isGm && hidden === signature(board)) {
-      return null;
-    }
-    return <ShownBoard board={board} isGm={isGm} onHide={() => setHidden(signature(board))} />;
-  }
-  return isGm ? <PendingBoard board={board} /> : null;
+  return <TurnOrder board={board} isGm={isGm} onHide={() => setHidden(signature(board))} />;
 }
 
 interface FloatingProps {
@@ -107,7 +98,7 @@ function Floating({ title, tone, frame, summary, closer, children }: FloatingPro
   );
 }
 
-function ShownBoard({
+function TurnOrder({
   board,
   isGm,
   onHide,
@@ -120,12 +111,9 @@ function ShownBoard({
       title={text.title}
       tone="text-gold"
       frame="border-gold w-[min(420px,calc(100vw-32px))] shadow-[0_0_40px_rgb(201_176_106/0.25),0_16px_40px_rgb(0_0_0/0.85)]"
-      summary={active === undefined ? text.empty : fill(text.first, { name: active.name })}
+      summary={active === undefined ? "" : fill(text.first, { name: active.name })}
       closer={isGm ? <CloseForAll /> : <HideButton onHide={onHide} />}
     >
-      {board.entries.length === 0 ? (
-        <p className="text-ink-muted italic">{text.empty}</p>
-      ) : (
         <div className="flex flex-col gap-3">
           <ol className="flex flex-col gap-1.5">
             {board.entries.map((entry, index) => (
@@ -153,29 +141,6 @@ function ShownBoard({
             </div>
           )}
         </div>
-      )}
-    </Floating>
-  );
-}
-
-function PendingBoard({ board }: { readonly board: InitiativeBoard }) {
-  const text = labels.dice.initiativeBoard;
-  const count = fill(text.pendingCount, { count: board.entries.length });
-  return (
-    <Floating
-      title={text.pendingTitle}
-      tone="text-copper-light"
-      frame="border-copper w-[min(380px,calc(100vw-32px))]"
-      summary={count}
-      closer={<CloseForAll />}
-    >
-      <div className="flex flex-col gap-2">
-        <span className="text-ink-muted text-sm italic">{count}</span>
-        <p className="text-ink text-[15px]">
-          {board.entries.map((entry) => `${entry.name} ${entry.total}`).join(" · ")}
-        </p>
-        <ShowToAll />
-      </div>
     </Floating>
   );
 }
@@ -190,22 +155,6 @@ function useGmCommand(): readonly [boolean, (action: () => Promise<void>) => voi
       .finally(() => setBusy(false));
   }
   return [busy, run] as const;
-}
-
-function ShowToAll() {
-  const [busy, run] = useGmCommand();
-  return (
-    <div className="flex justify-end">
-      <button
-        type="button"
-        disabled={busy}
-        onClick={() => run(showInitiative)}
-        className={`${GM_BUTTON} border-gold text-gold`}
-      >
-        {labels.dice.initiativeBoard.show}
-      </button>
-    </div>
-  );
 }
 
 function CloseForAll() {

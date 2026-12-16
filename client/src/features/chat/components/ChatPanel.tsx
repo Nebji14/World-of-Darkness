@@ -4,9 +4,9 @@
  * Chat de la table, avec la rubrique des messages du MJ et les échanges privés.
  *
  * Replié : en bas à droite, avec les derniers messages de la table et la
- * saisie. Déroulé : le panneau s'agrandit vers le haut, avec un onglet par
- * fil (table, rubrique du MJ, échanges privés), les épingles, tout
- * l'historique et les actions sur les messages. Seul le MJ écrit dans sa
+ * saisie. Déroulé : le panneau s'agrandit vers le haut, avec les onglets de la
+ * table et de la rubrique du MJ, le menu des échanges privés, les épingles,
+ * tout l'historique et les actions sur les messages. Seul le MJ écrit dans sa
  * rubrique ; chacun de ses messages fait vibrer et sonner le chat de toute
  * la table, le sien compris. Tout message d'un autre fait briller le chat un instant, et un
  * voyant signale les fils non lus.
@@ -16,15 +16,16 @@ import { useEffect, useState } from "react";
 import { fill, labels } from "@/shared/i18n";
 
 import { unreadOf, useChatAlerts } from "../alerts";
-import { type Contact, type ConversationKey, peerOf } from "../conversation";
-import { usePrivateTabs } from "../privateTabs";
+import { type Contact, type ConversationKey, peerOf, privateKey } from "../conversation";
+import { privateMenu, usePrivateThreads } from "../privateThreads";
 import { playGmRing } from "../ringtone";
 import { chatStoreOf, useChatStore } from "../store";
 import { ChatComposer } from "./ChatComposer";
 import { ChatHistory } from "./ChatHistory";
-import { ChatTabs, UnreadLight } from "./ChatTabs";
+import { ChatTabs } from "./ChatTabs";
 import { MessageRow } from "./MessageRow";
 import { PinnedStrip } from "./PinnedStrip";
+import { UnreadLight } from "./UnreadLight";
 
 interface ChatPanelProps {
   readonly viewerId: string;
@@ -74,7 +75,8 @@ export function ChatPanel({ viewerId, viewerIsGm, gmName, contacts }: ChatPanelP
   const ping = useChatAlerts((state) => state.ping);
   const markRead = useChatAlerts((state) => state.markRead);
   const ringOwn = useChatAlerts((state) => state.ringOwn);
-  const peers = usePrivateTabs((state) => state.peers);
+  const threads = usePrivateThreads((state) => state.threads);
+  const markThreadRead = usePrivateThreads((state) => state.markRead);
   const [buzzing, stopBuzzing] = useGmRing();
   const tableMessages = useChatStore((state) => state.messages);
   const tablePending = useChatStore((state) => state.pending);
@@ -85,17 +87,25 @@ export function ChatPanel({ viewerId, viewerIsGm, gmName, contacts }: ChatPanelP
   const sendToTable = useChatStore((state) => state.send);
   const gmLabel = gmTabLabel(gmName);
   const peer = peerOf(active);
-  const peerName = contacts.find((contact) => contact.id === peer)?.name ?? text.privateFormer;
-  const unreadPrivate = peers.filter((id) => unreadOf(unread, `dm:${id}`) > 0);
+  const { ongoing, others } = privateMenu(threads, contacts);
+  const peerName =
+    [...ongoing, ...others].find((contact) => contact.id === peer)?.name ?? text.privateFormer;
+  const waiting = ongoing.filter(({ id }) => unreadOf(unread, privateKey(id)) > 0);
+  const latestWaiting = waiting[0];
 
   // Le fil regardé est lu, y compris ce qui y arrive pendant qu'on le regarde.
   useEffect(() => {
-    if (expanded) {
-      markRead(active);
+    if (!expanded) {
+      return;
     }
-  }, [expanded, active, unread, markRead]);
+    if (peer === null) {
+      markRead(active);
+    } else {
+      markThreadRead(peer);
+    }
+  }, [expanded, active, peer, unread, markRead, markThreadRead]);
 
-  // Un échange fermé ou rouvert : l'historique se charge à l'ouverture de l'onglet.
+  // L'historique d'un échange privé se charge quand on l'ouvre.
   useEffect(() => {
     if (peer !== null) {
       void chatStoreOf(active)
@@ -152,15 +162,19 @@ export function ChatPanel({ viewerId, viewerIsGm, gmName, contacts }: ChatPanelP
               <UnreadLight count={unreadOf(unread, "gm")} />
             </button>
           )}
-          {!expanded && unreadPrivate.length > 0 && (
+          {!expanded && latestWaiting !== undefined && (
             <button
               type="button"
-              onClick={() => open(`dm:${unreadPrivate[0] ?? ""}`)}
-              title={text.privateNew}
-              className="text-ink flex cursor-pointer items-center gap-1 text-[13px]"
+              onClick={() => open(privateKey(latestWaiting.id))}
+              aria-label={fill(text.privateFrom, { name: latestWaiting.name })}
+              title={fill(text.privateFrom, { name: latestWaiting.name })}
+              className="flex cursor-pointer items-center gap-1 text-[13px]"
             >
-              🔒
-              <UnreadLight count={unreadPrivate.length} />
+              <span aria-hidden="true">🔒</span>
+              <UnreadLight
+                count={waiting.reduce((sum, { id }) => sum + unreadOf(unread, privateKey(id)), 0)}
+                isPrivate
+              />
             </button>
           )}
         </div>

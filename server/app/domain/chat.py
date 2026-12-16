@@ -75,6 +75,22 @@ class ChatMessage:
         return self.deleted_by_role is not None
 
 
+@dataclass(frozen=True, slots=True)
+class PrivateThread:
+    """Échange privé d'un participant, vu par lui.
+
+    Attributs:
+        last_position: rang du dernier message, pour ranger les échanges.
+        unread: messages de l'interlocuteur pas encore lus.
+    """
+
+    peer_id: UUID
+    peer_name: str
+    peer_role: Role
+    last_position: int
+    unread: int
+
+
 def can_edit_body(message: ChatMessage) -> bool:
     """Un jet de dés ou une annonce est généré : il ne se modifie pas, il se supprime."""
     return message.roll is None and message.notice is None

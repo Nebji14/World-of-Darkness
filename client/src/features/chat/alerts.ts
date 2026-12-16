@@ -18,6 +18,8 @@ interface AlertsState {
   readonly ring: number;
   noteIncoming(key: ConversationKey, ring: boolean): void;
   markRead(key: ConversationKey): void;
+  /** Reprend le nombre de non-lus tenu par le serveur, sans éclat ni sonnerie. */
+  setUnread(key: ConversationKey, count: number): void;
   /** Fait sonner le chat de celui qui vient d'écrire dans la rubrique du MJ. */
   ringOwn(): void;
   reset(): void;
@@ -40,6 +42,10 @@ export const useChatAlerts = create<AlertsState>()((set) => ({
     set((state) =>
       (state.unread[key] ?? 0) === 0 ? state : { unread: { ...state.unread, [key]: 0 } },
     );
+  },
+
+  setUnread(key, count) {
+    set((state) => ({ unread: { ...state.unread, [key]: count } }));
   },
 
   ringOwn() {

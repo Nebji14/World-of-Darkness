@@ -1,10 +1,9 @@
 """Encart d'initiative de la table.
 
-Les jets d'initiative s'accumulent ; le MJ voit la liste se remplir, puis
-l'affiche à toute la table quand chacun a lancé, fait passer la main d'un
-personnage à l'autre, et la ferme à la fin du combat. Tant qu'elle n'est pas
-affichée, les joueurs n'en voient rien. L'état vit en mémoire du serveur : un
-redémarrage le vide, comme la musique.
+L'encart s'ouvre pour toute la table dès le premier jet d'initiative, et la
+liste se range au fil des suivants. Le meilleur score commence ; le MJ fait
+passer la main d'un personnage à l'autre, et ferme l'encart à la fin du combat.
+L'état vit en mémoire du serveur : un redémarrage le vide, comme la musique.
 """
 
 from dataclasses import dataclass
@@ -19,26 +18,25 @@ from app.domain.initiative import InitiativeEntry, following, ranked, record
 
 
 class InitiativeBroadcaster(Protocol):
-    """Signale un changement de l'encart ; chacun le relit selon ses droits."""
+    """Signale un changement de l'encart ; chacun le relit."""
 
     async def initiative_changed(self) -> None: ...
 
 
 @dataclass(frozen=True, slots=True)
 class InitiativeView:
-    """Encart tel qu'un participant le voit : vide pour un joueur avant l'affichage.
+    """Encart commun à toute la table, vide hors combat.
 
     Attributs:
-        active_id: personnage dont c'est le tour ; ``None`` avant l'affichage.
+        active_id: personnage dont c'est le tour ; ``None`` sans aucun jet.
     """
 
-    shown: bool
     entries: list[InitiativeEntry]
     active_id: UUID | None
 
 
 class InitiativeService:
-    """Tient la liste des jets d'initiative, son affichage et le tour en cours.
+    """Tient la liste des jets d'initiative et le tour en cours.
 
     Args:
         broadcaster: diffusion du changement à la table.
@@ -47,15 +45,14 @@ class InitiativeService:
     def __init__(self, broadcaster: InitiativeBroadcaster) -> None:
         self._broadcaster = broadcaster
         self._entries: list[InitiativeEntry] = []
-        self._shown = False
+        # Tant que le MJ n'a pas passé la main, elle suit le meilleur score.
         self._active: UUID | None = None
         self._arrivals = 0
 
-    def view(self, viewer: Account) -> InitiativeView:
-        """Retourne l'encart : la liste en cours pour le MJ, l'encart affiché pour tous."""
-        if viewer.role is Role.GM or self._shown:
-            return InitiativeView(self._shown, ranked(self._entries), self._active)
-        return InitiativeView(False, [], None)
+    def view(self) -> InitiativeView:
+        """Retourne l'ordre du tour et le personnage qui a la main."""
+        order = ranked(self._entries)
+        return InitiativeView(order, self._active or following(order, None))
 
     async def roll_finished(self, roll: DiceRoll) -> None:
         """Retient un jet d'initiative terminé ; les autres jets sont ignorés."""
@@ -73,17 +70,6 @@ class InitiativeService:
         self._entries = record(self._entries, entry)
         await self._broadcaster.initiative_changed()
 
-    async def show(self, actor: Account) -> None:
-        """Affiche l'ordre à toute la table ; la main va au premier.
-
-        Raises:
-            AppError: ``forbidden`` pour un joueur.
-        """
-        _require_gm(actor)
-        self._shown = True
-        self._active = following(ranked(self._entries), None)
-        await self._broadcaster.initiative_changed()
-
     async def advance(self, actor: Account) -> None:
         """Passe la main au personnage suivant, puis revient au premier après le dernier.
 
@@ -91,7 +77,8 @@ class InitiativeService:
             AppError: ``forbidden`` pour un joueur.
         """
         _require_gm(actor)
-        self._active = following(ranked(self._entries), self._active)
+        current = self.view()
+        self._active = following(current.entries, current.active_id)
         await self._broadcaster.initiative_changed()
 
     async def select(self, actor: Account, character_id: UUID) -> None:
@@ -116,7 +103,6 @@ class InitiativeService:
         """
         _require_gm(actor)
         self._entries = []
-        self._shown = False
         self._active = None
         await self._broadcaster.initiative_changed()
 
