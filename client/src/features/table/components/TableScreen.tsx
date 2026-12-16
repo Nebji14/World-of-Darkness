@@ -14,6 +14,7 @@ import { useChatSync } from "@/features/chat/useChatSync";
 import { DiceOverlay } from "@/features/dice/components/DiceOverlay";
 import { GmDice } from "@/features/dice/components/GmDice";
 import { useDiceSync } from "@/features/dice/useDiceSync";
+import { useCurrentGame } from "@/features/games/useCurrentGame";
 import { TableImages } from "@/features/images/components/TableImages";
 import { WillpowerOffer } from "@/features/dice/components/WillpowerOffer";
 import { InitiativeBoardView } from "@/features/initiative/components/InitiativeBoard";
@@ -41,6 +42,7 @@ export function TableScreen() {
   );
   useDiceSync(session.realtime);
   const initiative = useInitiative(session.realtime, session.status);
+  const game = useCurrentGame(session.realtime, session.status);
   const { account, table } = session;
 
   if (account === null) {
@@ -69,6 +71,7 @@ export function TableScreen() {
           <EmberParticles className="top-16 opacity-70" density="sparse" />
           <TableHeader
             account={{ ...account, displayName: liveName ?? account.displayName }}
+            game={game}
             loggingOut={session.loggingOut}
             onLogout={session.logOut}
           />

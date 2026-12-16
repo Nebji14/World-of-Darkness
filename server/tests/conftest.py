@@ -22,6 +22,7 @@ from app.services.character_access import CharacterAccess
 from app.services.characters import CharacterService
 from app.services.chat import ChatService
 from app.services.dice import DiceService
+from app.services.games import GameService
 from app.services.gif_search import GifSearchService
 from app.services.google_auth import GoogleAuthService
 from app.services.google_link import GoogleLinkService
@@ -45,6 +46,7 @@ from app.services.table import TableService
 from tests.fake_account_closure import FakeAccountClosureStore
 from tests.fake_characters import FakeCharacterStore
 from tests.fake_dice import ScriptedDice
+from tests.fake_games import FakeGameStore, FakeNow
 from tests.fake_images import FakeFileStorage, FakeImageStore
 from tests.fake_music import (
     FakeClock,
@@ -84,6 +86,8 @@ class TestContext:
     dice: ScriptedDice
     music: FakeMusicSource
     clock: FakeClock
+    games: FakeGameStore
+    now: FakeNow
 
 
 @pytest.fixture
@@ -124,6 +128,8 @@ def ctx(settings: Settings) -> Iterator[TestContext]:
     dice = ScriptedDice()
     music = FakeMusicSource()
     clock = FakeClock()
+    games = FakeGameStore()
+    now = FakeNow()
     shown_portraits = ShownPortraits()
     container = Container(
         settings=settings,
@@ -152,6 +158,7 @@ def ctx(settings: Settings) -> Iterator[TestContext]:
         chat_service=chat_service,
         private_thread_service=PrivateThreadService(FakePrivateThreadStore(messages, accounts)),
         table_service=table_service,
+        game_service=GameService(games, table_service, hub, now),
         hub=hub,
         tickets=TicketStore(),
         character_service=CharacterService(characters, characters, access, portrait_files),
@@ -194,4 +201,6 @@ def ctx(settings: Settings) -> Iterator[TestContext]:
             dice,
             music,
             clock,
+            games,
+            now,
         )

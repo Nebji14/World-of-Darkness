@@ -2,6 +2,7 @@
 import { fr } from "./fr";
 import { frCreation } from "./fr-creation";
 import { frDice } from "./fr-dice";
+import { frGames } from "./fr-games";
 import { frImages } from "./fr-images";
 import { frMusic } from "./fr-music";
 import { frNpcs } from "./fr-npcs";
@@ -19,6 +20,7 @@ export const labels = {
   ...frMusic,
   ...frNpcs,
   ...frDice,
+  ...frGames,
 };
 
 export type ErrorLabelKey = keyof typeof fr.errors;

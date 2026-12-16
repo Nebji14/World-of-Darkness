@@ -57,10 +57,12 @@ async def table_socket(websocket: WebSocket) -> None:
         await websocket.close(code=CLOSE_TABLE_FULL)
         return
     try:
+        await container.game_service.presence_changed()
         await _hold_open(websocket, session_expires_at)
     finally:
         container.hub.remove(websocket)
         await container.table_service.leave(account)
+        await container.game_service.presence_changed()
 
 
 async def _authenticate(websocket: WebSocket, container: Container) -> tuple[Account, float] | None:

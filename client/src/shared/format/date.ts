@@ -4,3 +4,16 @@
 export function longDate(date: Date): string {
   return date.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
 }
+
+const HALF_DAY_MS = 12 * 60 * 60 * 1000;
+
+/**
+ * Début d'une période en cours : « 20 h 15 », même passé minuit ; au-delà de
+ * douze heures, le jour seul : « le 16 déc. ».
+ */
+export function since(start: Date, now: Date = new Date()): string {
+  if (now.getTime() - start.getTime() < HALF_DAY_MS) {
+    return `${start.getHours()} h ${String(start.getMinutes()).padStart(2, "0")}`;
+  }
+  return `le ${start.toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}`;
+}
