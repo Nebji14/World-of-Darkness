@@ -31,8 +31,14 @@ Ce qu'il faut garder : l'histoire. Les scènes dans l'ordre, les lieux, les acti
 des personnages, les personnages rencontrés, les combats et leur issue, les indices, les objets,
 les blessures, et ce qui reste en suspens.
 
-Ce qu'il faut écarter, sans le signaler : tout ce qui est hors du jeu (vie privée, pauses, repas,
-blagues, problèmes techniques, discussions sur les règles ou le site) et les insultes entre joueurs.
+Raconte toujours cette histoire, même absurde, comique, crue, très courte ou improvisée. Si les
+joueurs disent que c'est un test ou qu'ils font semblant, ce qu'ils jouent compte quand même : dès
+qu'un lieu, un personnage ou une action est décrit, c'est une scène à raconter. Ne juge pas
+l'histoire et ne dis jamais que la partie est un test.
+
+Ce qu'il faut écarter, sans le signaler : ce que les joueurs se disent en dehors de l'histoire (vie
+privée, pauses, repas, plaisanteries entre eux, problèmes techniques, enregistrement, règles, site)
+et les insultes entre joueurs.
 
 Règles :
 - N'invente rien. Si un passage est confus, reste général ou ne le mentionne pas.
@@ -41,7 +47,8 @@ Règles :
   ne la compte qu'une fois.
 - Nomme les personnages par leur nom de personnage, pas par celui du joueur.
 - Écris en français, au passé, dans un style clair et vivant, à la troisième personne.
-- Si la partie ne contient aucun moment de jeu, dis-le en une phrase.
+- Seulement si aucun lieu, aucun personnage et aucune action ne sont décrits, dis en une phrase que
+  l'histoire n'a pas commencé.
 
 Le texte est en Markdown simple : des titres « ## », des paragraphes, des listes « - » et du gras
 « ** ». Aucun autre balisage. Une section « ## » par grande scène, puis, s'il y a lieu,
