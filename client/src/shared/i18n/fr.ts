@@ -71,7 +71,6 @@ export const fr = {
   },
   table: {
     loading: "Ouverture de la table…",
-    status: "AUCUNE PARTIE EN COURS",
     logout: "SE DÉCONNECTER",
     profile: "Profil",
     comingSoon: "Disponible à une prochaine étape",

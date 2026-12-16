@@ -41,7 +41,7 @@ export function TableScreen() {
   );
   useDiceSync(session.realtime);
   const initiative = useInitiative(session.realtime, session.status);
-  const { account, table } = session;
+  const { account, table, game } = session;
 
   if (account === null) {
     return (
@@ -69,6 +69,7 @@ export function TableScreen() {
           <EmberParticles className="top-16 opacity-70" density="sparse" />
           <TableHeader
             account={{ ...account, displayName: liveName ?? account.displayName }}
+            game={game}
             loggingOut={session.loggingOut}
             onLogout={session.logOut}
           />

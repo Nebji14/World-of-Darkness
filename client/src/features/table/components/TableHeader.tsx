@@ -1,8 +1,12 @@
 /**
  * En-tête de la table : logo, statut de la partie, déconnexion et profil.
- * Côté MJ, le statut passe à gauche et les outils du MJ prennent le centre.
+ * Côté MJ, le statut passe à gauche, ses outils prennent le centre et le bouton
+ * de la partie les suit.
  */
 import type { Account } from "@/features/auth/api";
+import type { GameStart } from "@/features/games/api";
+import { GameControl } from "@/features/games/components/GameControl";
+import { GameStatus } from "@/features/games/components/GameStatus";
 import { labels } from "@/shared/i18n";
 import { openProfile } from "@/shared/windows/detached";
 
@@ -11,23 +15,12 @@ import { GmTools } from "./GmTools";
 
 interface TableHeaderProps {
   readonly account: Account;
+  readonly game: GameStart | undefined;
   readonly loggingOut: boolean;
   readonly onLogout: () => void;
 }
 
-/** Démarrer et arrêter la partie viendront après le MVP : le statut est donc fixe. */
-function GameStatus({ className }: { readonly className: string }) {
-  return (
-    <p
-      className={`border-line bg-panel font-display text-ink absolute top-[17px] flex h-[30px] items-center gap-2 rounded-full border pr-4 pl-3.5 text-[11px] font-bold tracking-[2px] ${className}`}
-    >
-      <span aria-hidden="true" className="bg-ink-faint size-2 rounded-full" />
-      {labels.table.status}
-    </p>
-  );
-}
-
-export function TableHeader({ account, loggingOut, onLogout }: TableHeaderProps) {
+export function TableHeader({ account, game, loggingOut, onLogout }: TableHeaderProps) {
   const isGm = account.role === "gm";
 
   return (
@@ -39,8 +32,9 @@ export function TableHeader({ account, loggingOut, onLogout }: TableHeaderProps)
         {labels.app.campaign}
       </p>
 
-      <GameStatus className={isGm ? "left-[340px]" : "left-1/2 -translate-x-1/2"} />
+      <GameStatus game={game} className={isGm ? "left-[340px]" : "left-1/2 -translate-x-1/2"} />
       {isGm && <GmTools />}
+      {isGm && <GameControl game={game} className="absolute top-[15px] left-[924px]" />}
 
       <button
         type="button"
