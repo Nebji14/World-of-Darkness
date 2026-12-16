@@ -23,6 +23,9 @@ FORMER_PLAYER_LABEL = "Ancien joueur"
 _PARIS = ZoneInfo("Europe/Paris")
 # Une personne qui reprend aussitôt la parole poursuit la même réplique.
 _SAME_TURN = timedelta(seconds=20)
+# Longueur d'un extrait, en signes : un quart d'heure environ d'une table bavarde.
+_PART_LENGTH = 40_000
+_MAX_PARTS = 8
 _MONTHS = (
     "janvier",
     "février",
@@ -163,6 +166,18 @@ def transcript(game: Game, participants: list[Participant], lines: list[Utteranc
     if turn:
         parts.append(" ".join(turn))
     return "\n\n".join(parts) + "\n"
+
+
+def split_transcript(document: str) -> list[str]:
+    """Découpe une transcription en extraits de taille proche, sans couper une réplique."""
+    count = min(_MAX_PARTS, -(-len(document) // _PART_LENGTH)) or 1
+    size = len(document) / count
+    parts: list[list[str]] = [[] for _ in range(count)]
+    position = 0
+    for line in document.split("\n\n"):
+        parts[min(count - 1, int(position / size)) if size else 0].append(line)
+        position += len(line) + 2
+    return ["\n\n".join(lines) for lines in parts if lines]
 
 
 def long_date(moment: datetime) -> str:
