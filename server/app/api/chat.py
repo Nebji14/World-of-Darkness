@@ -15,8 +15,10 @@ from app.schemas.chat import (
     EditMessageRequest,
     GifResponse,
     HistoryResponse,
+    MarkReadRequest,
     MessageResponse,
     PinsResponse,
+    PrivateThreadResponse,
     SendMessageRequest,
 )
 
@@ -91,6 +93,23 @@ async def delete_message(
     _limit_writes(container, account.id)
     message = await container.chat_service.delete(account, message_id)
     return MessageResponse.from_message(message)
+
+
+@router.get("/private")
+async def private_threads(
+    container: ContainerDep, account: CurrentAccount
+) -> list[PrivateThreadResponse]:
+    """Retourne les échanges privés du lecteur, du plus récent au plus ancien."""
+    threads = await container.private_thread_service.list_for(account)
+    return [PrivateThreadResponse.from_thread(thread) for thread in threads]
+
+
+@router.put("/private/{peer_id}/read", status_code=status.HTTP_204_NO_CONTENT)
+async def mark_private_read(
+    peer_id: UUID, payload: MarkReadRequest, container: ContainerDep, account: CurrentAccount
+) -> None:
+    """Marque comme lu l'échange avec ``peer_id``, pour le lecteur seul."""
+    await container.private_thread_service.mark_read(account, peer_id, payload.position)
 
 
 @router.get("/pins")

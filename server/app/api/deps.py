@@ -34,6 +34,7 @@ from app.services.npcs import NpcService
 from app.services.players import PlayerService
 from app.services.playlists import PlaylistService
 from app.services.portraits import PortraitService
+from app.services.private_threads import PrivateThreadService
 from app.services.resources import ResourceService
 from app.services.sheet_items import SheetItemService
 from app.services.table import TableService
@@ -53,6 +54,7 @@ class Container:
     token_verifier: TokenVerifier
     rate_limiter: RateLimiter
     chat_service: ChatService
+    private_thread_service: PrivateThreadService
     table_service: TableService
     hub: ConnectionHub
     tickets: TicketStore

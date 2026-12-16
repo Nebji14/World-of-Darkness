@@ -36,6 +36,7 @@ from app.services.owner_check import OwnerCheck
 from app.services.players import PlayerService
 from app.services.playlists import PlaylistService
 from app.services.portraits import PortraitFiles, PortraitService
+from app.services.private_threads import PrivateThreadService
 from app.services.resources import ResourceService
 from app.services.roll_costs import RollCosts
 from app.services.sheet_items import SheetItemService
@@ -53,6 +54,7 @@ from tests.fake_music import (
 )
 from tests.fake_npcs import FakeNpcStore
 from tests.fake_players import FakePlayerStore
+from tests.fake_private_threads import FakePrivateThreadStore
 from tests.fake_resources import FakeResourceStore
 from tests.fakes import (
     FakeAccountStore,
@@ -148,6 +150,7 @@ def ctx(settings: Settings) -> Iterator[TestContext]:
         token_verifier=FakeTokenVerifier(identity),
         rate_limiter=RateLimiter(),
         chat_service=chat_service,
+        private_thread_service=PrivateThreadService(FakePrivateThreadStore(messages, accounts)),
         table_service=table_service,
         hub=hub,
         tickets=TicketStore(),

@@ -129,4 +129,16 @@ describe("useChatStore", () => {
 
     expect(useChatStore.getState().messages.map((m) => m.position)).toEqual([1, 2]);
   });
+
+  it("garde l'accès à l'historique quand un message est arrivé avant son chargement", async () => {
+    useChatStore.getState().upsert(message(9, "reçu en direct"));
+    fetchHistory.mockResolvedValue({
+      messages: [message(8, "avant"), message(9, "reçu en direct")],
+      hasMore: true,
+    });
+
+    await useChatStore.getState().loadLatest();
+
+    expect(useChatStore.getState().hasMore).toBe(true);
+  });
 });

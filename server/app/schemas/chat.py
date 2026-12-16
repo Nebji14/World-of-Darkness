@@ -7,7 +7,10 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.domain.accounts import Role
-from app.domain.chat import MESSAGE_MAX_LENGTH, Channel, ChatMessage, Notice
+from app.domain.chat import MESSAGE_MAX_LENGTH, Channel, ChatMessage, Notice, PrivateThread
+
+# Plus grand rang que la base sait stocker.
+POSITION_MAX = 2**63 - 1
 
 
 class SendMessageRequest(BaseModel):
@@ -100,6 +103,35 @@ class HistoryResponse(BaseModel):
 
     messages: list[MessageResponse]
     has_more: bool
+
+
+class PrivateThreadResponse(BaseModel):
+    """Échange privé du lecteur, avec le nombre de messages qu'il n'a pas lus."""
+
+    peer_id: UUID
+    peer_name: str
+    peer_role: Role
+    last_position: int
+    unread: int
+
+    @classmethod
+    def from_thread(cls, thread: PrivateThread) -> "PrivateThreadResponse":
+        """Projette un échange du domaine vers sa représentation publique."""
+        return cls(
+            peer_id=thread.peer_id,
+            peer_name=thread.peer_name,
+            peer_role=thread.peer_role,
+            last_position=thread.last_position,
+            unread=thread.unread,
+        )
+
+
+class MarkReadRequest(BaseModel):
+    """Rang du dernier message lu dans un échange privé."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    position: int = Field(ge=1, le=POSITION_MAX)
 
 
 class PinsResponse(BaseModel):
